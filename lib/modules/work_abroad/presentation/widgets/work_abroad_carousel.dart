@@ -1,0 +1,84 @@
+// lib/modules/work_abroad/presentation/widgets/work_abroad_carousel.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:carousel_slider/carousel_slider.dart';
+import 'package:shimmer/shimmer.dart';
+
+import '../../providers/work_abroad_carousel_image_provider.dart';
+
+class WorkAbroadCarousel extends ConsumerStatefulWidget {
+  const WorkAbroadCarousel({super.key});
+
+  @override
+  ConsumerState<WorkAbroadCarousel> createState() => _WorkAbroadCarouselState();
+}
+
+class _WorkAbroadCarouselState extends ConsumerState<WorkAbroadCarousel> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(workAbroadCarouselProvider.notifier).preloadImages(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(workAbroadCarouselProvider);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16.0),
+      child: CarouselSlider(
+        options: CarouselOptions(
+          height: 200.0,
+          autoPlay: true,
+          enlargeCenterPage: true,
+          aspectRatio: 2.0,
+          viewportFraction: 0.9,
+        ),
+        items: state.imgList.asMap().entries.map((entry) {
+          final index = entry.key;
+          final assetPath = entry.value;
+          final isLoading = (index < state.isLoading.length)
+              ? state.isLoading[index]
+              : true;
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (isLoading)
+                Shimmer.fromColors(
+                  baseColor: Colors.grey.shade300,
+                  highlightColor: Colors.grey.shade100,
+                  period: const Duration(seconds: 2),
+                  child: Container(color: Colors.grey.shade300),
+                )
+              else
+                Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  key: ValueKey(assetPath),
+                ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.25),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+
+        }).toList(),
+      ),
+    );
+  }
+}
