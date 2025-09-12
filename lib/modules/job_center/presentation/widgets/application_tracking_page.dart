@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:timelines_plus/timelines_plus.dart';
@@ -20,6 +19,7 @@ class TrackingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     final screenH   = MediaQuery.of(context).size.height;
 
     const steps = [
@@ -29,55 +29,53 @@ class TrackingPage extends StatelessWidget {
       {'title': 'Decision',         'subtitle': 'Final decision will be shared soon.'},
     ];
 
-    // Visual tuning
-    const nodePos    = 0.08;
-    const dotSize    = 44.0;
-    const iconSize   = 22.0;
-    const linePx     = 4.0;
-    const itemExtent = 120.0;
-    const stepGap    = 12.0;
+    // Layout constants
+    const nodePos    = 0.07;
+    const dotSize    = 28.0;
+    const iconSize   = 14.0;
+    const linePx     = 3.0;
+    const itemExtent = 100.0;
+    const stepGap    = 8.0;
 
     return SafeArea(
       top: false,
       child: Container(
         constraints: BoxConstraints(maxHeight: screenH * 0.90),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header + close
+              // Header row
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Application Tracking',
-                            style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        Text(
-                          'You applied to ${app.title} at ${app.company} on '
-                              '${DateFormat.yMMMMd().format(app.appliedDate)}.',
-                          style: textTheme.bodyMedium,
-                        ),
-                      ],
+                  Text(
+                    'Application Tracking',
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface,
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                    tooltip: 'Close',
+                    icon: Icon(Icons.close, color: cs.onSurfaceVariant),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'You applied to ${app.title} at ${app.company} on '
+                    '${DateFormat.yMMMMd().format(app.appliedDate)}.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
               ),
 
               const SizedBox(height: 24),
 
               TimelineTheme(
-                data:  TimelineThemeData(
+                data: TimelineThemeData(
                   nodePosition: nodePos,
                   connectorTheme: ConnectorThemeData(thickness: linePx),
                   indicatorTheme: IndicatorThemeData(size: dotSize),
@@ -87,25 +85,25 @@ class TrackingPage extends StatelessWidget {
                     itemCount: steps.length,
                     contentsAlign: ContentsAlign.basic,
                     connectionDirection: ConnectionDirection.before,
-                    // Keep uniform height so the line is straight
                     itemExtentBuilder: (_, __) => itemExtent + stepGap,
 
                     connectorBuilder: (_, index, __) {
                       final active = index <= _currentStep;
                       return SolidLineConnector(
-                        color: active ? _completeColor : _todoColor,
+                        color: active ? cs.primary : cs.outlineVariant,
                       );
                     },
 
                     indicatorBuilder: (_, index) {
                       final active = index <= _currentStep;
                       return active
-                          ? const DotIndicator(
+                          ? DotIndicator(
                         size: dotSize,
-                        color: _completeColor,
-                        child: Icon(Icons.check, size: iconSize, color: Colors.white),
+                        color: cs.primary,
+                        child: Icon(Icons.check,
+                            size: iconSize, color: cs.onPrimary),
                       )
-                          : const DotIndicator(size: dotSize, color: _todoColor);
+                          : DotIndicator(size: dotSize, color: cs.outlineVariant);
                     },
 
                     contentsBuilder: (_, index) {
@@ -147,24 +145,18 @@ class _StepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final c = t.colorScheme;
+    final cs = t.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: highlight ? c.primary.withOpacity(0.10) : c.surfaceVariant.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          if (highlight)
-            BoxShadow(
-              color: c.primary.withOpacity(0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-        ],
+        color: highlight ? cs.primary.withOpacity(0.10) : cs.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: highlight ? cs.primary.withOpacity(0.4) : cs.outlineVariant,
+        ),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -172,8 +164,8 @@ class _StepCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: t.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: highlight ? c.primary : t.textTheme.titleMedium?.color,
+              fontWeight: FontWeight.w600,
+              color: highlight ? cs.primary : cs.onSurface,
             ),
           ),
           const SizedBox(height: 6),
@@ -182,7 +174,7 @@ class _StepCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: t.textTheme.bodySmall?.copyWith(
-              color: t.textTheme.bodySmall?.color?.withOpacity(0.85),
+              color: cs.onSurfaceVariant,
             ),
           ),
         ],
@@ -190,6 +182,3 @@ class _StepCard extends StatelessWidget {
     );
   }
 }
-
-const _completeColor = Color(0xFF4CAF50);
-const _todoColor     = Color(0xFFBDBDBD);

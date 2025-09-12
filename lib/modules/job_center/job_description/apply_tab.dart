@@ -122,19 +122,15 @@ class ApplyTab extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () {
                 if (authState == AuthStatus.authenticated) {
-                  // ✅ Use the NAMED route you registered: 'jobcenter-apply'
-                  debugPrint('[ApplyTab] pushNamed jobcenter-apply -> $jobId');
+                  // ✅ Navigate to Apply screen
                   context.pushNamed(
                     'jobcenter-apply',
                     pathParameters: {'jobId': jobId},
                   );
-
-                  // If you prefer a raw path instead, make sure it's ABSOLUTE:
-                  // context.push('/jobcenter/apply/$jobId');
-
                 } else {
-                  debugPrint('[ApplyTab] user is guest -> open login bottom sheet');
-                  showAuthBottomSheet(context, ref);
+                  // ✅ Navigate to the proper login route instead of bottom sheet
+                  debugPrint('[ApplyTab] user is guest -> redirect to jobcenter-login');
+                  context.pushNamed('jobcenter-login');
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -153,6 +149,7 @@ class ApplyTab extends ConsumerWidget {
               ),
             ),
           ),
+
         ],
       ),
     );

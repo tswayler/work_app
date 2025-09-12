@@ -13,32 +13,34 @@ class ApplicationDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme       = Theme.of(context);
     final textTheme   = theme.textTheme;
-    final colorScheme = theme.colorScheme;
+    final cs          = theme.colorScheme;
     final screenH     = MediaQuery.of(context).size.height;
 
     return SafeArea(
       top: false,
       child: Container(
-        // Cap height so content can grow, then scroll
         constraints: BoxConstraints(maxHeight: screenH * 0.90),
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
-            mainAxisSize: MainAxisSize.min, // hug content until it exceeds maxHeight
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
+              // Header row
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       'Application Details',
-                      style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, color: cs.onSurfaceVariant),
                     tooltip: 'Close',
                   ),
                 ],
@@ -46,39 +48,48 @@ class ApplicationDetailsPage extends StatelessWidget {
               const SizedBox(height: 4),
 
               // Title + company
-              Text(app.title,
-                  style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                app.title,
+                style: textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text(app.company,
-                  style: textTheme.titleMedium?.copyWith(color: colorScheme.primary)),
+              Text(
+                app.company,
+                style: textTheme.titleMedium?.copyWith(color: cs.primary),
+              ),
 
               const SizedBox(height: 20),
-              Divider(color: theme.dividerColor),
+              Divider(color: cs.outlineVariant),
               const SizedBox(height: 20),
 
               _DetailRow(
                 label: 'Status',
                 value: app.status,
                 icon: Icons.verified_rounded,
-                color: colorScheme.primary,
+                color: cs.primary,
               ),
               _DetailRow(
                 label: 'Applied on',
                 value: DateFormat.yMMMMd().format(app.appliedDate),
                 icon: Icons.calendar_today_rounded,
-                color: colorScheme.primary,
+                color: cs.primary,
               ),
               _DetailRow(
                 label: 'Location',
                 value: app.location,
                 icon: Icons.location_on,
-                color: colorScheme.primary,
+                color: cs.primary,
               ),
               _DetailRow(
                 label: 'Salary',
-                value: app.salary > 0 ? '\$${app.salary.toStringAsFixed(0)}' : 'Not disclosed',
+                value: app.salary > 0
+                    ? '\$${app.salary.toStringAsFixed(0)}'
+                    : 'Not disclosed',
                 icon: Icons.attach_money,
-                color: colorScheme.primary,
+                color: cs.primary,
               ),
 
               const SizedBox(height: 24),
@@ -89,6 +100,10 @@ class ApplicationDetailsPage extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: cs.primary,
+                        side: BorderSide(color: cs.primary),
+                      ),
                       child: const Text('Close'),
                     ),
                   ),
@@ -96,20 +111,21 @@ class ApplicationDetailsPage extends StatelessWidget {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        FamilyModalSheet.of(context).pushPage(TrackingPage(app: app));
+                        FamilyModalSheet.of(context).pushPage(
+                          TrackingPage(app: app),
+                        );
                       },
                       icon: const Icon(Icons.track_changes_rounded),
                       label: const Text('Track Job'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: colorScheme.primary,
-                        foregroundColor: colorScheme.onPrimary,
+                        backgroundColor: cs.primary,
+                        foregroundColor: cs.onPrimary,
                       ),
                     ),
                   ),
                 ],
               ),
 
-              // Bottom pad so the sheet handle / system gestures don’t overlap
               SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
             ],
           ),
@@ -134,6 +150,9 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -145,10 +164,16 @@ class _DetailRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 1),
-                Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(label,
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: cs.onSurface,
+                    )),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(fontSize: 14)),
+                Text(value,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    )),
               ],
             ),
           ),

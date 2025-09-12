@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:toastification/toastification.dart';
 import 'package:lottie/lottie.dart';
@@ -175,26 +176,13 @@ class _JobCategoryScreenState extends ConsumerState<JobCategoryScreen> {
               },
               onTap: () {
                 ref.read(selectedJobProvider.notifier).state = job.id;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => JobDescriptionScreen(
-                      jobId: job.id,
-                      jobTitle: job.title,
-                      companyName: job.companyName,
-                      location: job.location,
-                      salary: job.salary,
-                      highlights: job.highlights,
-                      jobDescription: job.jobDescription,
-                      benefits: job.benefits,
-                      requirements: job.requirements,
-                      datePosted: job.datePosted,
-                      expirationDate: job.expirationDate,
-                      category: job.category ?? 'Unknown',
-                    ),
-                  ),
+                context.pushNamed(
+                  'jobcenter-job-details',
+                  pathParameters: {'jobId': job.id},
+                  extra: job, // pass the job model if needed
                 );
               },
+
             );
           },
         ),

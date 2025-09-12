@@ -15,9 +15,9 @@ class ModuleSelectorScreen extends StatefulWidget {
 }
 
 class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin { // ✅ multiple tickers now allowed
   late AnimationController _bgController;      // gradient drift
-  late AnimationController _orbitController;   // orbits (no reverse)
+  late AnimationController _orbitController;   // orbits
 
   // Tap ripples
   final List<_TapRipple> _ripples = [];
@@ -55,7 +55,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
     _orbitController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 30),
-    )..repeat(); // continuous loop (no reverse)
+    )..repeat();
   }
 
   @override
@@ -71,12 +71,13 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
   void _handleTapDown(TapDownDetails details) {
     final ripple = _TapRipple(
       center: details.localPosition,
+      vsync: this,
       onTick: () => setState(() {}),
       onDone: (r) {
         _ripples.remove(r);
         setState(() {});
       },
-    )..start(this);
+    )..start();
     _ripples.add(ripple);
     setState(() {});
   }
@@ -84,13 +85,13 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logoAsset = isDark ? 'assets/logo1.png' : 'assets/logo.png'; // 👈 theme-aware logo
+    final logoAsset = isDark ? 'assets/logo1.png' : 'assets/logo.png';
     final width = MediaQuery.of(context).size.width;
-    final columns = width < 380 ? 1 : 2; // responsive grid
+    final columns = width < 380 ? 1 : 2;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: _handleTapDown, // (14) tap-triggered ripple
+      onTapDown: _handleTapDown,
       child: Scaffold(
         body: Stack(
           children: [
@@ -123,7 +124,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
               },
             ),
 
-            // 🔮 (7) ORBITING BLOBS
+            // 🔮 Orbiting blobs
             _OrbitingBlob(
               controller: _orbitController,
               orbitCenter: const Alignment(-0.35, -0.15),
@@ -155,7 +156,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
               blurSigma: 40,
             ),
 
-            // ✨ Tap ripples overlay (14)
+            // ✨ Tap ripples overlay
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -164,7 +165,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
               ),
             ),
 
-            // 🛎️ Info Icon (Top Right)
+            // Info Icon
             Positioned(
               top: 16,
               right: 12,
@@ -206,18 +207,17 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                     child: Column(
                       children: [
-                        // Brand Header (theme-aware)
+                        // Logo
                         Column(
                           children: [
                             Image.asset(
-                              logoAsset, // switches with theme
+                              logoAsset,
                               height: 62,
                               fit: BoxFit.contain,
                             ),
                             const SizedBox(height: 20),
                           ],
                         ),
-
                         const SizedBox(height: 56),
 
                         // 🎯 Modules Grid
@@ -250,10 +250,9 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
                                     ),
                                 ],
                               ),
-
                               const SizedBox(height: 28),
 
-                              // 🔥 WIDE rectangular last card
+                              // Wide bottom card
                               AnimationConfiguration.staggeredList(
                                 position: 2,
                                 duration: const Duration(milliseconds: 600),
@@ -272,7 +271,6 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
                             ],
                           ),
                         ),
-
                         const SizedBox(height: 36),
                       ],
                     ),
@@ -287,14 +285,14 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
   }
 }
 
-/// Floating blurred color blob that orbits on an ellipse.
+/// Orbiting blurred blob
 class _OrbitingBlob extends StatelessWidget {
   final AnimationController controller;
-  final Alignment orbitCenter;   // normalized (-1..1, -1..1)
-  final Offset radiusPx;         // ellipse radii in pixels (dx, dy)
-  final Duration period;         // seconds per revolution
-  final double phase;            // radians
-  final double size;             // blob size (px)
+  final Alignment orbitCenter;
+  final Offset radiusPx;
+  final Duration period;
+  final double phase;
+  final double size;
   final double blurSigma;
   final Color color;
 
@@ -318,16 +316,12 @@ class _OrbitingBlob extends StatelessWidget {
           builder: (context, constraints) {
             final w = constraints.maxWidth;
             final h = constraints.maxHeight;
-
-            // Convert px radii to alignment deltas
             final ax = radiusPx.dx / (w / 2.0);
             final ay = radiusPx.dy / (h / 2.0);
 
-            // Use controller.value (0..1 over controller.duration) and scale to this blob's period
             final baseDur = controller.duration!.inMilliseconds.toDouble();
             final prog = ((controller.value * (baseDur / period.inMilliseconds)) % 1.0);
             final angle = phase + 2 * math.pi * prog;
-
             final dx = ax * math.cos(angle);
             final dy = ay * math.sin(angle);
 
@@ -358,7 +352,7 @@ class _OrbitingBlob extends StatelessWidget {
   }
 }
 
-/// Painter for expanding/fading touch ripples.
+/// Painter for tap ripples
 class _RipplePainter extends CustomPainter {
   final List<_TapRipple> ripples;
   _RipplePainter({required this.ripples});
@@ -366,10 +360,10 @@ class _RipplePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final r in ripples) {
-      final p = r.progress.value; // 0..1
+      final p = r.progress.value;
       if (p <= 0 || p >= 1) continue;
 
-      final maxR = size.shortestSide * 0.35; // max radius
+      final maxR = size.shortestSide * 0.35;
       final radius = lerpDouble(0, maxR, Curves.easeOut.transform(p))!;
       final opacity = lerpDouble(0.28, 0.0, Curves.easeIn.transform(p))!;
       final stroke = lerpDouble(2.5, 0.5, p)!;
@@ -384,26 +378,27 @@ class _RipplePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RipplePainter oldDelegate) {
-    return true; // repaints while ripples animate
-  }
+  bool shouldRepaint(covariant _RipplePainter oldDelegate) => true;
 }
 
+/// Tap ripple animation
 class _TapRipple {
   final Offset center;
   final VoidCallback onTick;
   final void Function(_TapRipple) onDone;
+  final TickerProvider vsync;
 
   late final AnimationController _controller;
   late final Animation<double> progress;
 
   _TapRipple({
     required this.center,
+    required this.vsync,
     required this.onTick,
     required this.onDone,
   });
 
-  void start(TickerProvider vsync) {
+  void start() {
     _controller = AnimationController(
       vsync: vsync,
       duration: const Duration(milliseconds: 900),
@@ -419,6 +414,7 @@ class _TapRipple {
   void dispose() => _controller.dispose();
 }
 
+// Module card & list tile remain unchanged
 class _ModuleCard extends StatefulWidget {
   final _ModuleInfo module;
   const _ModuleCard({required this.module});

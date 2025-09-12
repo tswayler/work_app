@@ -1,11 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../presentation/widgets/skills_interests_add_button.dart';
 import '../../providers/predefined_skills_provider.dart';
 import '../../providers/skills_interests_provider.dart';
 import '../../models/skills_interest.dart';
-
-
 
 class SkillsInterestsScreen extends ConsumerWidget {
   const SkillsInterestsScreen({super.key});
@@ -15,174 +15,110 @@ class SkillsInterestsScreen extends ConsumerWidget {
     final userSkills = ref.watch(skillsInterestsProvider);
     final predefinedSkillsMap = ref.watch(predefinedSkillsProvider);
 
+    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(120),
-        child: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: Colors.teal.shade800,
-          elevation: 0,
-          flexibleSpace: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 16, top: 50),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: cs.surface,
+      appBar: AppBar(
+        automaticallyImplyLeading: true,
+        backgroundColor: cs.surface,
+        elevation: 0,
+        iconTheme: IconThemeData(color: cs.primary),
+        title: Text(
+          "Skills & Interests",
+          style: text.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: cs.onSurface,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        children: [
+          ...predefinedSkillsMap.entries.map((entry) {
+            final category = entry.key;
+            final skills = entry.value;
+
+            // Sort: selected first
+            final sortedSkills = [...skills];
+            sortedSkills.sort((a, b) {
+              final aSelected = userSkills.any((u) => u.title == a.title && u.isPredefined);
+              final bSelected = userSkills.any((u) => u.title == b.title && u.isPredefined);
+              return bSelected ? 1 : (aSelected ? -1 : 0);
+            });
+
+            return _SectionCard(
+              title: category,
               children: [
-                Container(
-                  height: 46,
-                  width: 46,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.black.withOpacity(0.1),
-                  ),
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: sortedSkills.map((skill) {
+                    final isSelected = userSkills.any((u) => u.title == skill.title && u.isPredefined);
+
+                    return FilterChip(
+                      label: Text(skill.title),
+                      selected: isSelected,
+                      backgroundColor: cs.surfaceVariant,
+                      selectedColor: cs.primary.withOpacity(0.15),
+                      checkmarkColor: cs.primary,
+                      labelStyle: TextStyle(
+                        color: isSelected ? cs.primary : cs.onSurface,
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                          color: isSelected ? cs.primary : cs.outlineVariant,
+                        ),
+                      ),
+                      onSelected: (selected) {
+                        if (selected) {
+                          ref.read(skillsInterestsProvider.notifier).addSkillInterest(
+                            SkillInterest(
+                              title: skill.title,
+                              icon: CupertinoIcons.star_fill,
+                              isPredefined: true,
+                            ),
+                          );
+                        } else {
+                          ref.read(skillsInterestsProvider.notifier).removeSkillInterest(skill.title);
+                        }
+                      },
+                    );
+                  }).toList(),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  "Skills & Interests",
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Cocogoose',
-                    color: Colors.white,
-                  ),
+              ],
+            );
+          }),
+
+          if (userSkills.any((s) => !s.isPredefined)) ...[
+            const SizedBox(height: 16),
+            _SectionCard(
+              title: "Your Skills",
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: userSkills
+                      .where((s) => !s.isPredefined)
+                      .map((skill) {
+                    return InputChip(
+                      label: Text(skill.title),
+                      selected: true,
+                      backgroundColor: cs.primary.withOpacity(0.15),
+                      labelStyle: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+                      onDeleted: () {
+                        ref.read(skillsInterestsProvider.notifier).removeSkillInterest(skill.title);
+                      },
+                    );
+                  }).toList(),
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Skills & Interests",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.teal,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView(
-                children: [
-                  ...predefinedSkillsMap.entries.map((entry) {
-                    final category = entry.key;
-                    final skills = entry.value;
-
-                    final sortedSkills = [...skills];
-                    sortedSkills.sort((a, b) {
-                      final aSelected = userSkills.any((userSkill) =>
-                      userSkill.title == a.title &&
-                          userSkill.isPredefined);
-                      final bSelected = userSkills.any((userSkill) =>
-                      userSkill.title == b.title &&
-                          userSkill.isPredefined);
-                      return bSelected ? 1 : (aSelected ? -1 : 0);
-                    });
-
-                    return Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.teal.shade200),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      margin: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: ExpansionTile(
-                        title: Text(
-                          category,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.teal.shade800,
-                          ),
-                        ),
-                        childrenPadding: const EdgeInsets.all(8.0),
-                        children: [
-                          Wrap(
-                            spacing: 8.0,
-                            runSpacing: 4.0,
-                            children: sortedSkills.map((skill) {
-                              final isSelected = userSkills.any((userSkill) =>
-                              userSkill.title == skill.title &&
-                                  userSkill.isPredefined);
-
-                              return ChoiceChip(
-                                label: Text(skill.title),
-                                selected: isSelected,
-                                backgroundColor: Colors.teal.shade100,
-                                selectedColor: Colors.teal.shade700,
-                                labelStyle: TextStyle(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : Colors.teal.shade800,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 4, horizontal: 8),
-                                onSelected: (selected) {
-                                  if (selected) {
-                                    ref
-                                        .read(skillsInterestsProvider.notifier)
-                                        .addSkillInterest(
-                                      SkillInterest(
-                                        title: skill.title,
-                                        icon: Icons.star,
-                                        isPredefined: true,
-                                      ),
-                                    );
-                                  } else {
-                                    ref
-                                        .read(skillsInterestsProvider.notifier)
-                                        .removeSkillInterest(skill.title);
-                                  }
-                                },
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-
-                  if (userSkills.isNotEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
-                      child: Text(
-                        'User Added Skills',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  Wrap(
-                    spacing: 8.0,
-                    runSpacing: 4.0,
-                    children: userSkills
-                        .where((skill) => !skill.isPredefined)
-                        .map((skill) {
-                      return ChoiceChip(
-                        label: Text(skill.title),
-                        selected: true,
-                        backgroundColor: Colors.teal.shade100,
-                        selectedColor: Colors.teal.shade700,
-                        labelStyle: const TextStyle(color: Colors.white),
-                        onSelected: (_) {
-                          ref
-                              .read(skillsInterestsProvider.notifier)
-                              .removeSkillInterest(skill.title);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
           ],
-        ),
+        ],
       ),
       floatingActionButton: SkillsInterestsAddButton(
         onPressed: () => _showAddSkillBottomSheet(context, ref),
@@ -192,54 +128,121 @@ class SkillsInterestsScreen extends ConsumerWidget {
 
   void _showAddSkillBottomSheet(BuildContext context, WidgetRef ref) {
     final TextEditingController skillController = TextEditingController();
-    final IconData selectedIcon = Icons.star;
+    final cs = Theme.of(context).colorScheme;
 
     showModalBottomSheet(
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) {
+      builder: (ctx) {
         return Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: cs.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Text(
                 "Add a Skill or Interest",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurface,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: skillController,
                 decoration: InputDecoration(
-                  hintText: "Enter skill or interest",
+                  hintText: "e.g. Design Thinking",
+                  filled: true,
+                  fillColor: cs.surfaceVariant,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
-                      vertical: 12, horizontal: 10),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                 ),
               ),
-              const SizedBox(height: 12),
-              SkillsInterestsAddButton(
-                onPressed: () {
-                  if (skillController.text.trim().isNotEmpty) {
-                    ref.read(skillsInterestsProvider.notifier).addSkillInterest(
-                      SkillInterest(
-                        title: skillController.text.trim(),
-                        icon: selectedIcon,
-                      ),
-                    );
-                    Navigator.pop(context);
-                  }
-                },
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    if (skillController.text.trim().isNotEmpty) {
+                      ref.read(skillsInterestsProvider.notifier).addSkillInterest(
+                        SkillInterest(
+                          title: skillController.text.trim(),
+                          icon: CupertinoIcons.star_fill,
+                        ),
+                      );
+                      Navigator.pop(ctx);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: cs.primary,
+                    foregroundColor: cs.onPrimary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text("Add Skill"),
+                ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  const _SectionCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: text.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: cs.primary,
+              )),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
     );
   }
 }

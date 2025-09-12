@@ -7,7 +7,7 @@ import 'work_abroad_text_styles.dart';
 @immutable
 class WorkAbroadExtraColors extends ThemeExtension<WorkAbroadExtraColors> {
   final Color darkHeaderBlue; // deep, high-contrast blue for dark mode headers
-  final Color lightHeaderBlend; // optional: subtle blend for light mode headers
+  final Color lightHeaderBlend; // subtle blend for light mode headers
 
   const WorkAbroadExtraColors({
     required this.darkHeaderBlue,
@@ -36,7 +36,7 @@ class WorkAbroadExtraColors extends ThemeExtension<WorkAbroadExtraColors> {
 }
 
 class WorkAbroadTheme {
-  /// Light (Material 3) — keep exact brand blue, no washed-out tones
+  /// Light theme — locked to brand blue + cyan, avoids Material's purple seed bug
   static ThemeData get lightTheme {
     final cs = ColorScheme.fromSeed(
       seedColor: WorkAbroadColors.primary,
@@ -45,44 +45,44 @@ class WorkAbroadTheme {
       primary: WorkAbroadColors.primary,
       onPrimary: Colors.white,
       secondary: WorkAbroadColors.accent,
-      onSecondary: Colors.black, // cyan is light → black text for contrast
+      onSecondary: Colors.black,
       background: WorkAbroadColors.background,
       surface: WorkAbroadColors.surface,
       error: WorkAbroadColors.error,
+      outline: WorkAbroadColors.divider,
+      surfaceVariant: WorkAbroadColors.background,
     );
 
     return _build(
       cs: cs,
       extras: const WorkAbroadExtraColors(
-        // subtle hint of brand for light headers if needed
-        lightHeaderBlend: Color(0x33234D9C), // 20% primary overlay
-        // not used in light, but keep consistent API
-        darkHeaderBlue: Color(0xFF0D2A52),
+        lightHeaderBlend: Color(0x33234D9C), // 20% brand overlay
+        darkHeaderBlue: WorkAbroadColors.darkAppBar,
       ),
     );
   }
 
-  /// Dark (Material 3) — keep exact brand blue and dark surfaces
+  /// Dark theme — locked to brand dark blue + cyan
   static ThemeData get darkTheme {
     final cs = ColorScheme.fromSeed(
-      seedColor: WorkAbroadColors.primary,
+      seedColor: WorkAbroadColors.darkPrimary,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: WorkAbroadColors.darkPrimary, // slightly tempered brand for dark
+      primary: WorkAbroadColors.darkPrimary,
       onPrimary: Colors.white,
       secondary: WorkAbroadColors.darkAccent,
       onSecondary: Colors.black,
       background: WorkAbroadColors.darkBackground,
       surface: WorkAbroadColors.darkSurface,
       error: WorkAbroadColors.darkError,
+      outline: WorkAbroadColors.darkDivider,
+      surfaceVariant: WorkAbroadColors.darkSurface,
     );
 
     return _build(
       cs: cs,
       extras: const WorkAbroadExtraColors(
-        // deep navy for dark headers (great contrast for overlaid content)
-        darkHeaderBlue: Color(0xFF0D2A52),
-        // unused in dark, but keeps structure parallel
+        darkHeaderBlue: WorkAbroadColors.darkAppBar,
         lightHeaderBlend: Color(0x33234D9C),
       ),
     );
@@ -93,8 +93,9 @@ class WorkAbroadTheme {
     required WorkAbroadExtraColors extras,
   }) {
     final isDark = cs.brightness == Brightness.dark;
-    final textTheme =
-    isDark ? WorkAbroadTextStyles.dark(cs) : WorkAbroadTextStyles.light(cs);
+    final textTheme = isDark
+        ? WorkAbroadTextStyles.dark(cs)
+        : WorkAbroadTextStyles.light(cs);
 
     return ThemeData(
       useMaterial3: true,
@@ -103,17 +104,15 @@ class WorkAbroadTheme {
       textTheme: textTheme,
       scaffoldBackgroundColor: cs.background,
       canvasColor: cs.surface,
-      extensions: <ThemeExtension<dynamic>>[
-        extras,
-      ],
+      extensions: <ThemeExtension<dynamic>>[extras],
 
-      // AppBar — neutral by default for readability across screens
+      // AppBar
       appBarTheme: AppBarTheme(
         backgroundColor: cs.surface,
         foregroundColor: cs.onSurface,
         centerTitle: true,
         elevation: 0,
-        surfaceTintColor: Colors.transparent, // avoid subtle wash
+        surfaceTintColor: Colors.transparent,
         iconTheme: IconThemeData(color: cs.onSurface),
         titleTextStyle: textTheme.titleMedium?.copyWith(color: cs.onSurface),
       ),
@@ -127,7 +126,7 @@ class WorkAbroadTheme {
           side: BorderSide(color: cs.outlineVariant),
         ),
         elevation: 0,
-        surfaceTintColor: Colors.transparent, // avoid faded look
+        surfaceTintColor: Colors.transparent,
       ),
 
       // Buttons

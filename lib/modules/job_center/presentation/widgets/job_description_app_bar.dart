@@ -8,10 +8,11 @@ class JobDescriptionAppBar extends StatelessWidget implements PreferredSizeWidge
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return AppBar(
       automaticallyImplyLeading: false,
-      backgroundColor: colorScheme.primary, // Primary color for the app bar
+      backgroundColor: colorScheme.primary, // Uses JobCenterTheme if wrapped
       elevation: 0,
       flexibleSpace: Padding(
         padding: const EdgeInsets.only(left: 16, right: 16, top: 50),
@@ -26,12 +27,12 @@ class JobDescriptionAppBar extends StatelessWidget implements PreferredSizeWidge
                   width: 50,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: colorScheme.outline.withOpacity(0.1),
+                    color: colorScheme.onPrimary.withOpacity(0.15),
                   ),
                   child: IconButton(
                     icon: Icon(
                       Icons.arrow_back,
-                      color: Colors.white, // Custom color for back button
+                      color: colorScheme.onPrimary, // adaptive contrast
                     ),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -41,12 +42,11 @@ class JobDescriptionAppBar extends StatelessWidget implements PreferredSizeWidge
             const SizedBox(height: 8),
             // Screen Title
             Text(
-              title, // Dynamic title passed in the constructor
-              style: TextStyle(
-                fontSize: 22,
+              title,
+              style: textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Cocogoose',
-                color: Colors.white, // Custom color for the title text
+                color: colorScheme.onPrimary, // adaptive contrast
               ),
             ),
           ],
