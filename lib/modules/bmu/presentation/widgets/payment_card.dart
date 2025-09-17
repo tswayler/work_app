@@ -1,17 +1,17 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:diagonal_decoration/diagonal_decoration.dart';
+import 'package:auto_size_text/auto_size_text.dart';
 
 class PaymentCard extends StatelessWidget {
   final DateTime date;
   final String title;
-  final String amount; // keep as String for compatibility
+  final String amount;
   final List<String> details;
   final VoidCallback? onTap;
-
-  /// Default to Ghanaian Cedi
   final String currencySymbol;
 
   const PaymentCard({
@@ -21,7 +21,7 @@ class PaymentCard extends StatelessWidget {
     required this.amount,
     required this.details,
     this.onTap,
-    this.currencySymbol = 'GH₵', // 👈 default changed to cedis
+    this.currencySymbol = 'GH₵',
   });
 
   @override
@@ -31,8 +31,7 @@ class PaymentCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final dateFormatter = DateFormat('MMM dd, yyyy');
 
-    final cardRadius = 18.0;
-    final mutedIcon = cs.onSurface.withOpacity(0.65);
+    final cardRadius = 22.0;
 
     return Material(
       color: Colors.transparent,
@@ -40,90 +39,121 @@ class PaymentCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(cardRadius),
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 10),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                cs.surfaceContainerHighest.withOpacity(isDark ? 0.18 : 0.40),
+                cs.primary.withOpacity(isDark ? 0.18 : 0.08),
                 cs.surface,
               ],
             ),
             borderRadius: BorderRadius.circular(cardRadius),
-            border: Border.all(color: cs.outlineVariant.withOpacity(0.5), width: 1),
+            border: Border.all(
+              color: cs.outlineVariant.withOpacity(0.35),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.15 : 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 8),
+                color: Colors.black.withOpacity(isDark ? 0.25 : 0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
           foregroundDecoration: MatrixDecoration(
-            lineColor: cs.surfaceContainerHighest.withOpacity(0.35),
+            lineColor: cs.outlineVariant.withOpacity(0.25),
             backgroundColor: Colors.transparent,
             radius: Radius.circular(cardRadius),
-            lineWidth: 0.7,
+            lineWidth: 0.65,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Row
+              /// HEADER ROW
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Icon tile
-                  Container(
-                    height: 44,
-                    width: 44,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red, width: 1.3),
-                      color: cs.primaryContainer.withOpacity(isDark ? 0.18 : 0.28),
+                  // Frosted Icon Tile
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                      child: Container(
+                        height: 50,
+                        width: 50,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              cs.primary.withOpacity(0.15),
+                              cs.secondary.withOpacity(0.08),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          border: Border.all(
+                            color: cs.outline.withOpacity(0.3),
+                            width: 1,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          LucideIcons.creditCard,
+                          color: cs.primary,
+                          size: 24,
+                        ),
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(LucideIcons.creditCard, color: mutedIcon, size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
 
-                  // Title + Date pill
+                  // Title + Date
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        AutoSizeText(
                           title,
                           maxLines: 1,
+                          minFontSize: 14,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: cs.onSurface,
-                            letterSpacing: 0.2,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: ShapeDecoration(
-                            color: cs.surfaceContainerHighest.withOpacity(isDark ? 0.30 : 0.55),
+                            color: cs.surfaceContainerHighest.withOpacity(
+                                isDark ? 0.25 : 0.6),
                             shape: StadiumBorder(
-                              side: BorderSide(color: cs.outlineVariant.withOpacity(0.5)),
+                              side: BorderSide(
+                                  color: cs.outlineVariant.withOpacity(0.4)),
                             ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.calendar, size: 14, color: cs.onSurface.withOpacity(0.7)),
+                              Icon(LucideIcons.calendar,
+                                  size: 14, color: cs.onSurfaceVariant),
                               const SizedBox(width: 6),
-                              Text(
-                                dateFormatter.format(date),
-                                style: GoogleFonts.inter(
-                                  fontSize: 12.5,
-                                  color: cs.onSurface.withOpacity(0.78),
-                                  fontWeight: FontWeight.w600,
+                              Flexible(
+                                child: AutoSizeText(
+                                  dateFormatter.format(date),
+                                  maxLines: 1,
+                                  minFontSize: 10,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ],
@@ -135,46 +165,65 @@ class PaymentCard extends StatelessWidget {
 
                   const SizedBox(width: 10),
 
-                  // Amount (cedis)
-                  Text(
-                    _formatAmount(amount, currencySymbol),
-                    textAlign: TextAlign.right,
-                    style: GoogleFonts.inter(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: cs.primary,
-                      letterSpacing: 0.2,
-                      height: 1.1,
+                  // Amount
+                  Flexible(
+                    child: AutoSizeText(
+                      _formatAmount(amount, currencySymbol),
+                      maxLines: 1,
+                      minFontSize: 14,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: GoogleFonts.inter(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: cs.primary,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
-              Divider(color: cs.outlineVariant.withOpacity(0.7), thickness: 0.8, height: 20),
+              Divider(
+                color: cs.outlineVariant.withOpacity(0.6),
+                thickness: 0.8,
+                height: 22,
+              ),
 
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
 
-              // Details chips
+              /// DETAILS TAGS
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: details.map((detail) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: ShapeDecoration(
-                      color: cs.secondaryContainer.withOpacity(isDark ? 0.22 : 0.58),
-                      shape: StadiumBorder(
-                        side: BorderSide(color: cs.outline.withOpacity(0.35)),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          cs.secondary.withOpacity(isDark ? 0.25 : 0.6),
+                          cs.secondaryContainer
+                              .withOpacity(isDark ? 0.18 : 0.5),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: cs.outline.withOpacity(0.25),
                       ),
                     ),
-                    child: Text(
+                    child: AutoSizeText(
                       detail,
+                      maxLines: 1,
+                      minFontSize: 10,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: cs.onSecondaryContainer.withOpacity(0.95),
+                        color: cs.onSecondaryContainer,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -183,20 +232,29 @@ class PaymentCard extends StatelessWidget {
               ),
 
               if (onTap != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      'View details',
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: cs.primary,
+                    Flexible(
+                      child: AutoSizeText(
+                        'View details',
+                        maxLines: 1,
+                        minFontSize: 10,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: cs.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.chevron_right, size: 18, color: cs.primary),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: cs.primary,
+                    ),
                   ],
                 ),
               ],
@@ -207,8 +265,6 @@ class PaymentCard extends StatelessWidget {
     );
   }
 
-  /// Try to format nicely as Ghanaian cedis. If `amount` isn't numeric,
-  /// just prefix the raw string with the currency symbol.
   String _formatAmount(String raw, String symbol) {
     final cleaned = raw.replaceAll(',', '').trim();
     final value = double.tryParse(cleaned);
@@ -216,7 +272,7 @@ class PaymentCard extends StatelessWidget {
 
     final nf = NumberFormat.currency(
       locale: 'en_GH',
-      symbol: symbol, // 'GH₵'
+      symbol: symbol,
       decimalDigits: 2,
     );
     return nf.format(value);

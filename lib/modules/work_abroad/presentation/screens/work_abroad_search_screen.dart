@@ -2,254 +2,361 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:go_router/go_router.dart'; // ✅ for pushNamed
+import 'package:go_router/go_router.dart';
+import 'package:drop_down_search_field/drop_down_search_field.dart';
+import 'package:work_app/modules/work_abroad/presentation/widgets/filter_bottom_sheet.dart';
 
 import '../../models/work_abroad_job_model.dart';
-import '../../providers/work_abroad_job_search_provider.dart';
-import '../../providers/work_abroad_jobs_provider.dart';          // for all jobs
-import '../../providers/recent_searches_provider.dart';          // recent queries + viewed
+import '../../providers/work_abroad_jobs_provider.dart';
+import '../../providers/recent_searches_provider.dart';
+import '../../theme/work_abroad_theme.dart';
 
 class WorkAbroadSearchScreen extends ConsumerStatefulWidget {
   const WorkAbroadSearchScreen({super.key});
 
   @override
-  ConsumerState<WorkAbroadSearchScreen> createState() => _WorkAbroadSearchScreenState();
+  ConsumerState<WorkAbroadSearchScreen> createState() =>
+      _WorkAbroadSearchScreenState();
 }
 
-class _WorkAbroadSearchScreenState extends ConsumerState<WorkAbroadSearchScreen> {
-  final TextEditingController _searchController = TextEditingController();
+class _WorkAbroadSearchScreenState
+    extends ConsumerState<WorkAbroadSearchScreen> {
   String _query = '';
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  void _onJobSelected(WorkAbroadJobModel job) {
+    setState(() => _query = job.title);
+    ref.read(recentSearchesProvider.notifier).addQuery(job.title);
+    ref.read(recentSearchesProvider.notifier).addJobId(job.id);
 
-  void _onSearchSubmitted(String query) {
-    final q = query.trim();
-    FocusScope.of(context).unfocus(); // close keyboard on submit
-    setState(() => _query = q);
-    if (q.isNotEmpty) {
-      ref.read(recentSearchesProvider.notifier).addQuery(q); // save to recent
-    }
-  }
-
-  void _onChipTapped(String label) {
-    _searchController.text = label;
-    _onSearchSubmitted(label);
-  }
-
-  JobSearchFilter _currentFilter() {
-    final q = _query.trim();
-    if (q.isEmpty) return const JobSearchFilter();
-    return JobSearchFilter(q: q); // ✅ free-text across allowed fields
+    context.pushNamed(
+      'work-abroad-job-details',
+      pathParameters: {'jobId': job.id.toString()},
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasQuery = _query.trim().isNotEmpty;
-
-    // Only watch the provider when there IS a query.
-    final List<WorkAbroadJobModel> jobs = hasQuery
-        ? ref.watch(jobSearchProvider(_currentFilter()))
-        : const <WorkAbroadJobModel>[];
-
-    final recent = ref.watch(recentSearchesProvider);
     final allJobs = ref.watch(workAbroadJobsProvider);
+    final recent = ref.watch(recentSearchesProvider);
 
-    // Resolve recently viewed jobs from stored IDs (skip if removed)
     final recentlyViewed = recent.jobIds
         .map((id) => allJobs.where((j) => j.id == id).toList())
         .where((list) => list.isNotEmpty)
         .map((list) => list.first)
         .toList();
 
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final extras = theme.extension<WorkAbroadExtraColors>()!;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black87),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Search Jobs',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _buildSearchField(hasQuery),
-            const SizedBox(height: 24),
-            _buildRecentSection(recent, recentlyViewed),
-            const SizedBox(height: 16),
-
-            // Results only if user searched
-            Expanded(
-              child: hasQuery
-                  ? _buildResults(jobs)
-                  : Center(
-                child: Text(
-                  'Start typing and press search.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black54),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(120),
+        child: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: extras.darkHeaderBlue,
+          elevation: 0,
+          flexibleSpace: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 16, top: 40),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Back button
+                Container(
+                  height: 46,
+                  width: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: cs.onPrimary.withOpacity(0.1),
+                  ),
+                  child: IconButton(
+                    icon: Icon(LucideIcons.arrowLeft, color: cs.onPrimary),
+                    onPressed: () => context.pop(),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+
+                // Search + Filter Row
+                Row(
+                  children: [
+                    // Search field (themed)
+                    Expanded(
+                      child: DropDownSearchField<WorkAbroadJobModel>(
+                        displayAllSuggestionWhenTap: false,
+                        isMultiSelectDropdown: false,
+                        textFieldConfiguration: TextFieldConfiguration(
+                          style: theme.textTheme.bodyMedium,
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: cs.surfaceVariant.withOpacity(0.5),
+                            hintText: "Search for a job...",
+                            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                            prefixIcon: Icon(Icons.search,
+                                color: cs.onSurfaceVariant),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        suggestionsCallback: (pattern) async {
+                          if (pattern.isEmpty) return [];
+                          return allJobs
+                              .where((job) =>
+                              job.title.toLowerCase().contains(pattern.toLowerCase()))
+                              .toList();
+                        },
+                        itemBuilder: (context, WorkAbroadJobModel job) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: cs.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: cs.shadow.withOpacity(0.05),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: cs.primary.withOpacity(0.15),
+                                  child: Text(
+                                    job.companyName.isNotEmpty
+                                        ? job.companyName[0].toUpperCase()
+                                        : job.title.isNotEmpty
+                                        ? job.title[0].toUpperCase()
+                                        : '?',
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      color: cs.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  job.title,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  "${job.companyName} • ${job.country ?? job.continentName ?? ''}",
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        onSuggestionSelected: (job) {
+                          _onJobSelected(job);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+
+                    // Filter button
+                    Container(
+                      height: 46,
+                      width: 46,
+                      decoration: BoxDecoration(
+                        color: cs.surfaceVariant.withOpacity(0.5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: Icon(LucideIcons.slidersHorizontal,
+                            color: cs.onSurface),
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                            ),
+                            builder: (context) => WorkAbroadFilterSheet(
+                              categories: allJobs.map((j) => j.categoryName ?? '').toSet().toList(),
+                              countries: allJobs.map((j) => j.country ?? '').toSet().toList(),
+                              continents: allJobs.map((j) => j.continentName ?? '').toSet().toList(),
+                            ),
+                          );
+                        },
+
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _buildSearchField(bool hasQuery) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
+      body: Column(
         children: [
-          const Icon(Icons.search, color: Colors.black54),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onSubmitted: _onSearchSubmitted,
-              textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: 'Search by title, company, summary…',
-                border: InputBorder.none,
-                isDense: true,
+          Divider(height: 1, thickness: 1, color: cs.outlineVariant),
+          if (recent.queries.isNotEmpty || recentlyViewed.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (recent.queries.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Recent Searches',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              ref.read(recentSearchesProvider.notifier).clearQueries(),
+                          child: Text(
+                            "Clear All",
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: recent.queries
+                          .map((q) => _SearchChip(
+                        label: q,
+                        onTap: (val) {
+                          final job = allJobs.firstWhere(
+                                (j) => j.title == val,
+                            orElse: () => WorkAbroadJobModel(
+                              id: -1,
+                              title: val,
+                              companyName: 'Unknown',
+                              categoryId: 0,
+                              continentId: 0,
+                              country: 'Unknown',
+                              postedDate: DateTime.now(),
+                              expirationDate: DateTime.now()
+                                  .add(const Duration(days: 30)),
+                            ),
+                          );
+                          if (job.id != -1) _onJobSelected(job);
+                        },
+                      ))
+                          .toList(),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (recentlyViewed.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          "Recently Viewed",
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {},
+                          child: Text(
+                            "See All",
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: cs.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 140,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: recentlyViewed.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          final job = recentlyViewed[index];
+                          return GestureDetector(
+                            onTap: () => _onJobSelected(job),
+                            child: Container(
+                              width: 220,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: cs.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: cs.shadow.withOpacity(0.05),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                                border: Border.all(color: cs.outlineVariant),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    job.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    job.companyName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Row(
+                                    mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        job.country ?? job.continentName ?? "",
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      Icon(Icons.chevron_right,
+                                          size: 18,
+                                          color: cs.onSurfaceVariant),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ),
-          if (hasQuery)
-            IconButton(
-              tooltip: 'Clear',
-              icon: const Icon(Icons.close, size: 20, color: Colors.black54),
-              onPressed: () {
-                _searchController.clear();
-                setState(() => _query = '');
-              },
-            )
-          else
-            IconButton(
-              icon: const Icon(LucideIcons.slidersHorizontal, size: 20, color: Colors.black54),
-              onPressed: () {
-                // TODO: open filters bottom sheet (continent/category/age/salary/country/region)
-              },
-            ),
+          Divider(height: 1, thickness: 1, color: cs.outlineVariant),
         ],
       ),
-    );
-  }
-
-  /// Recent Searches + Recently Viewed
-  Widget _buildRecentSection(RecentSearchesState recent, List<WorkAbroadJobModel> recentlyViewed) {
-    final hasAnything = recent.queries.isNotEmpty || recentlyViewed.isNotEmpty;
-    if (!hasAnything) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // --- Recent Searches ---
-        if (recent.queries.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Recent Searches', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              TextButton(
-                onPressed: () => ref.read(recentSearchesProvider.notifier).clearQueries(),
-                child: const Text('Clear', style: TextStyle(fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: recent.queries
-                .map((q) => _SearchChip(label: q, onTap: _onChipTapped))
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-        ],
-
-        // --- Recently Viewed Jobs ---
-        if (recentlyViewed.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Recently Viewed', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              TextButton(
-                onPressed: () => ref.read(recentSearchesProvider.notifier).clearJobs(),
-                child: const Text('Clear', style: TextStyle(fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ListView.separated(
-            itemCount: recentlyViewed.length,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final j = recentlyViewed[index];
-              return ListTile(
-                dense: true,
-                leading: const Icon(Icons.history),
-                title: Text(j.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(
-                  '${j.companyName} • ${j.continentName ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onTap: () {
-                  // ✅ Navigate to details via named route + path param
-                  context.pushNamed(
-                    'work-abroad-job-details',
-                    pathParameters: {'jobId': j.id.toString()},
-                  );
-                },
-              );
-            },
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildResults(List<WorkAbroadJobModel> jobs) {
-    if (jobs.isEmpty) {
-      return const Center(child: Text('No jobs found for your search.'));
-    }
-    return ListView.builder(
-      itemCount: jobs.length,
-      itemBuilder: (context, index) {
-        final job = jobs[index];
-        return ListTile(
-          leading: const Icon(Icons.work_outline),
-          title: Text(job.title),
-          subtitle: Text('${job.companyName} • ${job.continentName ?? ''}'),
-          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-          onTap: () {
-            // Track recently viewed
-            ref.read(recentSearchesProvider.notifier).addJobId(job.id);
-
-            // ✅ Navigate to details via named route + path param
-            context.pushNamed(
-              'work-abroad-job-details',
-              pathParameters: {'jobId': job.id.toString()},
-            );
-          },
-        );
-      },
     );
   }
 }
@@ -262,12 +369,18 @@ class _SearchChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return ActionChip(
-      label: Text(label),
+      label: Text(label,
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(color: cs.onSurface)),
       onPressed: () => onTap(label),
-      backgroundColor: Colors.white,
-      side: BorderSide(color: Colors.grey.shade300),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      backgroundColor: cs.surfaceVariant.withOpacity(0.3),
+      shape: StadiumBorder(
+        side: BorderSide(color: cs.outlineVariant, width: 1.0),
+      ),
     );
   }
 }

@@ -2,9 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../providers/work_abroad_carousel_image_provider.dart';
+
+// ✅ import fullscreen view
 
 class WorkAbroadCarousel extends ConsumerStatefulWidget {
   const WorkAbroadCarousel({super.key});
@@ -43,40 +46,50 @@ class _WorkAbroadCarouselState extends ConsumerState<WorkAbroadCarousel> {
               ? state.isLoading[index]
               : true;
 
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (isLoading)
-                Shimmer.fromColors(
-                  baseColor: Colors.grey.shade300,
-                  highlightColor: Colors.grey.shade100,
-                  period: const Duration(seconds: 2),
-                  child: Container(color: Colors.grey.shade300),
-                )
-              else
-                Image.asset(
-                  assetPath,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  key: ValueKey(assetPath),
-                ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.25),
-                        Colors.transparent,
-                      ],
+          return GestureDetector(
+            onTap: () {
+              context.pushNamed(
+                'work-abroad-full-images',
+                extra: {
+                  'images': state.imgList,
+                  'initialIndex': index,
+                },
+              );
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (isLoading)
+                  Shimmer.fromColors(
+                    baseColor: Colors.grey.shade300,
+                    highlightColor: Colors.grey.shade100,
+                    period: const Duration(seconds: 2),
+                    child: Container(color: Colors.grey.shade300),
+                  )
+                else
+                  Image.asset(
+                    assetPath,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    key: ValueKey(assetPath),
+                  ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.25),
+                          Colors.transparent,
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
-
         }).toList(),
       ),
     );

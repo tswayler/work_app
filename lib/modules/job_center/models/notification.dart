@@ -1,6 +1,8 @@
 enum NotificationType {
   jobApplication,
   cvUpload,
+  login,   // ✅ New
+  logout,  // ✅ New
 }
 
 class AppNotification {

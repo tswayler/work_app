@@ -1,16 +1,17 @@
 // lib/modules/work_abroad/presentation/screens/work_abroad_document_upload_screen.dart
 
 import 'package:flutter/material.dart';
-import 'package:dashed_circular_progress_bar/dashed_circular_progress_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:glassmorphism/glassmorphism.dart';
+
 import '../../providers/auth_provider.dart';
 import '../../providers/work_abroad_user_profile_provider.dart';
+import '../../theme/work_abroad_theme.dart';
 import '../widgets/upload_document_cards.dart';
 import '../widgets/profile_image_modal.dart';
-import 'not_logged_in_view.dart'; // ⬅️ new
+import 'work_abroad_guest_profile_screen.dart';
 
 class WorkAbroadDocumentUploadScreen extends ConsumerStatefulWidget {
   const WorkAbroadDocumentUploadScreen({super.key});
@@ -22,16 +23,6 @@ class WorkAbroadDocumentUploadScreen extends ConsumerStatefulWidget {
 
 class _WorkAbroadDocumentUploadScreenState
     extends ConsumerState<WorkAbroadDocumentUploadScreen> {
-  bool isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) setState(() => isLoading = false);
-    });
-  }
-
   void _showErrorSnackbar(String message) {
     final cs = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -68,26 +59,26 @@ class _WorkAbroadDocumentUploadScreenState
   Widget build(BuildContext context) {
     final userAsync = ref.watch(waCurrentUserProvider);
     final cs = Theme.of(context).colorScheme;
+    final extras = Theme.of(context).extension<WorkAbroadExtraColors>();
     final tt = Theme.of(context).textTheme;
+    final brightness = Theme.of(context).brightness;
 
-    final total = documents.isEmpty ? 1 : documents.length;
-    final double overallProgress = documents
-        .map((doc) => (doc['progress'] as int?) ?? 0)
-        .fold<int>(0, (a, b) => a + b) /
-        total;
+    // Adaptive color for texts like "My Applications"
+    final adaptiveColor =
+    brightness == Brightness.light ? cs.primary : Colors.white;
 
     return Scaffold(
       body: userAsync.when(
-        loading: _buildSkeletonLayout,
+        loading: () => _buildLoadingLayout(),
         error: (err, _) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _showErrorSnackbar('Failed to load profile. Please try again.');
           });
-          return _buildSkeletonLayout();
+          return _buildLoadingLayout();
         },
         data: (user) {
           if (user == null) {
-            return const NotLoggedInView(); // ⬅️ use the separated widget
+            return const WorkAbroadGuestProfileScreen();
           }
 
           final fullName = '${user.firstName} ${user.lastName}'.trim();
@@ -98,9 +89,9 @@ class _WorkAbroadDocumentUploadScreenState
           return CustomScrollView(
             slivers: [
               SliverAppBar(
-                expandedHeight: 380,
+                expandedHeight: 420,
                 pinned: true,
-                backgroundColor: cs.primary,
+                backgroundColor: extras?.darkHeaderBlue ?? cs.primary,
                 foregroundColor: cs.onPrimary,
                 actions: [
                   IconButton(
@@ -113,72 +104,103 @@ class _WorkAbroadDocumentUploadScreenState
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.asset('assets/wa_bg_pattern.png', fit: BoxFit.cover),
-                      Container(color: Colors.black.withOpacity(0.35)),
+                      // ✅ Background pattern
+                      Image.asset('assets/wa_bg_2img.png', fit: BoxFit.cover),
+
+                      // ✅ Adaptive overlay
+                      Container(
+                        color: brightness == Brightness.light
+                            ? cs.primary.withOpacity(0.25) // light blue tint
+                            : Colors.black.withOpacity(0.45), // dark bluish-grey tint
+                      ),
+
+                      // Profile content
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.only(
+                              bottom: 24, left: 16, right: 16),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              DashedCircularProgressBar(
-                                width: 110,
-                                height: 110,
-                                valueNotifier: ValueNotifier<double>(overallProgress),
-                                progress: overallProgress,
-                                startAngle: 225,
-                                sweepAngle: 270,
-                                animation: true,
-                                backgroundColor: cs.onPrimary.withOpacity(0.24),
-                                foregroundColor: cs.secondary,
-                                foregroundStrokeWidth: 6,
-                                backgroundStrokeWidth: 6,
-                                seekSize: 4,
-                                seekColor: cs.onPrimary,
-                                child: GestureDetector(
-                                  onTap: () => showProfileImageModal(context, ref, user),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(10.0),
-                                    child: CircleAvatar(
-                                      radius: 36,
-                                      backgroundColor: cs.surface,
-                                      backgroundImage: (user.profileImage != null &&
-                                          user.profileImage!.isNotEmpty)
-                                          ? NetworkImage(user.profileImage!)
-                                          : null,
-                                      child: (user.profileImage == null ||
-                                          user.profileImage!.isEmpty)
-                                          ? Icon(Icons.person, size: 36, color: cs.primary)
-                                          : null,
+                              // Avatar
+                              GestureDetector(
+                                onTap: () => showProfileImageModal(context, ref, user),
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      colors: [cs.secondary, cs.primary],
                                     ),
+                                  ),
+                                  child: CircleAvatar(
+                                    radius: 50,
+                                    backgroundColor: Colors.white, // ✅ always light background
+                                    backgroundImage: (user.profileImage != null &&
+                                        user.profileImage!.isNotEmpty)
+                                        ? NetworkImage(user.profileImage!)
+                                        : null,
+                                    child: (user.profileImage == null || user.profileImage!.isEmpty)
+                                        ? Icon(
+                                      Icons.person,
+                                      size: 48,
+                                      color: cs.primary, // ✅ keep icon brand-colored
+                                    )
+                                        : null,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${overallProgress.toInt()}% Complete',
-                                style: tt.labelLarge?.copyWith(
-                                  color: cs.onPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
+
+                              const SizedBox(height: 12),
+
                               Text(
                                 fullName,
                                 style: tt.titleLarge?.copyWith(
-                                  color: cs.onPrimary,
                                   fontWeight: FontWeight.bold,
+                                  color: cs.onPrimary,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text('Reg Code: $regCode',
-                                  style: tt.bodySmall?.copyWith(
-                                      color: cs.onPrimary.withOpacity(0.85))),
-                              const SizedBox(height: 4),
-                              Text(email, style: tt.bodySmall?.copyWith(color: cs.onPrimary)),
-                              const SizedBox(height: 4),
-                              Text(phone, style: tt.bodySmall?.copyWith(color: cs.onPrimary)),
+                              const SizedBox(height: 20),
+
+                              // Row of info cards
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 110,
+                                    child: _buildGlassCard(
+                                      icon: LucideIcons.badgeCheck,
+                                      title: "Reg Code",
+                                      value: regCode,
+                                      brightness: brightness,
+                                      cs: cs,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 110,
+                                    child: _buildGlassCard(
+                                      icon: LucideIcons.mail,
+                                      title: "Email",
+                                      value: email,
+                                      brightness: brightness,
+                                      cs: cs,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 110,
+                                    child: _buildGlassCard(
+                                      icon: LucideIcons.phone,
+                                      title: "Phone",
+                                      value: phone,
+                                      brightness: brightness,
+                                      cs: cs,
+                                    ),
+                                  ),
+                                ],
+                              )
                             ],
                           ),
                         ),
@@ -197,40 +219,87 @@ class _WorkAbroadDocumentUploadScreenState
                     style: tt.titleMedium?.copyWith(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: cs.primary,
+                      color: adaptiveColor,
                     ),
                   ),
                 ),
               ),
 
-              // My Applications shortcut
+              // My Applications shortcut (unchanged)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: GestureDetector(
                     onTap: () => context.push('/work-abroad/my-applications'),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: cs.secondaryContainer,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: cs.outlineVariant),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.work_outline, size: 28, color: cs.onSecondaryContainer),
-                          const SizedBox(width: 12),
-                          Text(
-                            'View My Applications',
-                            style: tt.titleSmall?.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: cs.onSecondaryContainer,
-                            ),
-                          ),
-                          const Spacer(),
-                          Icon(Icons.arrow_forward_ios, size: 16, color: cs.onSecondaryContainer),
+                    child: GlassmorphicContainer(
+                      width: double.infinity,
+                      height: 100,
+                      borderRadius: 16,
+                      blur: 20,
+                      border: 1,
+                      linearGradient: LinearGradient(
+                        colors: [
+                          cs.surface.withOpacity(0.7),
+                          cs.surface.withOpacity(0.4),
                         ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderGradient: LinearGradient(
+                        colors: [
+                          cs.outlineVariant.withOpacity(0.4),
+                          cs.outlineVariant.withOpacity(0.1),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            // Icon
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: adaptiveColor.withOpacity(0.15),
+                              ),
+                              child: Icon(
+                                LucideIcons.briefcase,
+                                size: 28,
+                                color: adaptiveColor,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+
+                            // Texts
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'My Applications',
+                                    style: tt.titleSmall?.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: adaptiveColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Check your submitted applications',
+                                    style: tt.bodySmall?.copyWith(
+                                      color: adaptiveColor.withOpacity(0.7),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            Icon(Icons.arrow_forward_ios,
+                                size: 16,
+                                color: adaptiveColor.withOpacity(0.7)),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -240,11 +309,79 @@ class _WorkAbroadDocumentUploadScreenState
               // Documents grid
               SliverPadding(
                 padding: const EdgeInsets.all(16),
-                sliver: isLoading ? buildShimmerGrid() : buildDocumentGrid(),
+                sliver: buildDocumentGrid(),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// Info cards (Reg Code, Email, Phone)
+  Widget _buildGlassCard({
+    required IconData icon,
+    required String title,
+    required String value,
+    required Brightness brightness,
+    required ColorScheme cs,
+  }) {
+    final bool isLight = brightness == Brightness.light;
+
+    return GlassmorphicContainer(
+      width: double.infinity,
+      height: 100,
+      borderRadius: 16,
+      blur: 20,
+      alignment: Alignment.center,
+      border: 1,
+      linearGradient: isLight
+          ? LinearGradient(
+        colors: [cs.primary, cs.primary.withOpacity(0.9)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      )
+          : LinearGradient(
+        colors: [
+          cs.surface.withOpacity(0.6),
+          cs.surface.withOpacity(0.3),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderGradient: LinearGradient(
+        colors: [
+          cs.outlineVariant.withOpacity(0.4),
+          cs.outlineVariant.withOpacity(0.1),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: isLight ? Colors.white : Colors.white),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                color: isLight ? Colors.white70 : Colors.white70,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: isLight ? Colors.white : Colors.white,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -260,16 +397,22 @@ class _WorkAbroadDocumentUploadScreenState
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              title: Text('Confirm Logout', style: tt.titleLarge?.copyWith(color: cs.onSurface)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+              title: Text('Confirm Logout',
+                  style: tt.titleLarge?.copyWith(color: cs.onSurface)),
               content: isLoggingOut
-                  ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()))
+                  ? const SizedBox(
+                  height: 60,
+                  child: Center(child: CircularProgressIndicator()))
                   : Text('Are you sure you want to log out?',
                   style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
               actions: isLoggingOut
                   ? []
                   : [
-                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancel')),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: cs.error,
@@ -293,59 +436,18 @@ class _WorkAbroadDocumentUploadScreenState
     );
   }
 
-  Widget _buildSkeletonLayout() {
+  Widget _buildLoadingLayout() {
     final cs = Theme.of(context).colorScheme;
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
           child: Container(
-            height: 360,
+            height: 320,
             color: cs.primary,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/wa_bg_pattern.png',
-                  fit: BoxFit.cover,
-                  color: Colors.black.withOpacity(0.4),
-                  colorBlendMode: BlendMode.darken,
-                ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Shimmer.fromColors(
-                      baseColor: cs.onPrimary.withOpacity(0.24),
-                      highlightColor: cs.onPrimary.withOpacity(0.38),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 110,
-                            height: 110,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: cs.onPrimary.withOpacity(0.24),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Container(height: 14, width: 120, color: cs.onPrimary.withOpacity(0.24)),
-                          const SizedBox(height: 8),
-                          Container(height: 12, width: 160, color: cs.onPrimary.withOpacity(0.24)),
-                          const SizedBox(height: 6),
-                          Container(height: 10, width: 100, color: cs.onPrimary.withOpacity(0.24)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            child: const Center(
+              child: CircularProgressIndicator(color: Colors.white),
             ),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.all(16),
-          sliver: buildShimmerGrid(),
         ),
       ],
     );

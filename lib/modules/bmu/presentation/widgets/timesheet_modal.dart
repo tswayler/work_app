@@ -47,7 +47,7 @@ class _AnimatedTimesheetModalState extends State<_AnimatedTimesheetModal>
     super.dispose();
   }
 
-  double get _contentHeightFactor => 0.68;
+  double get _contentHeightFactor => 0.70;
 
   @override
   Widget build(BuildContext context) {
@@ -65,8 +65,8 @@ class _AnimatedTimesheetModalState extends State<_AnimatedTimesheetModal>
             title: GFListTile(
               title: Center(
                 child: Container(
-                  height: 5,
-                  width: 50,
+                  height: 8,
+                  width: 48,
                   decoration: BoxDecoration(
                     color: cs.outlineVariant,
                     borderRadius: BorderRadius.circular(10),
@@ -138,14 +138,14 @@ class _AnimatedEntry extends StatefulWidget {
   const _AnimatedEntry({
     required this.child,
     this.delayMs = 0,
-    this.duration = const Duration(milliseconds: 400),
-    this.beginOffset = const Offset(0.0, 0.08), // slight slide up
-    Key? key,
-  }) : super(key: key);
+    this.duration = const Duration(milliseconds: 500), // ✅ default value
+    this.beginOffset = const Offset(0, 0.1),          // ✅ default value
+  });
 
   @override
   State<_AnimatedEntry> createState() => _AnimatedEntryState();
 }
+
 
 class _AnimatedEntryState extends State<_AnimatedEntry>
     with SingleTickerProviderStateMixin {
@@ -291,7 +291,7 @@ class _StatusTileState extends State<_StatusTile> with SingleTickerProviderState
     super.initState();
     _shimmer = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 4800),
     )..repeat();
   }
 
@@ -417,26 +417,26 @@ class _StatusTileState extends State<_StatusTile> with SingleTickerProviderState
                   animation: _shimmer,
                   builder: (context, _) {
                     final t = _shimmer.value;
-                    final sweepAlignX = -1.2 + 2.4 * t;
+                    final sweepAlignX = -9.0 + 18.0 * t;   // 👈 stays inside card (-1 → +1)
                     return FractionallySizedBox(
                       alignment: Alignment(sweepAlignX, 0),
-                      widthFactor: 0.28,
-                      heightFactor: 1.0,
+                      widthFactor: 0.8,                   // thinner, smoother streak
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Colors.white.withOpacity(0.0),
-                              Colors.white.withOpacity(midOpacity),
-                              Colors.white.withOpacity(0.0),
+                              Colors.amberAccent.withOpacity(0.0),
+                              Colors.amberAccent.withOpacity(0.15),
+                              Colors.amber.withOpacity(0.0),
                             ],
-                            stops: const [0.1, 0.5, 0.9],
+                            stops: const [0.2, 0.5, 0.8], // more natural fade
                           ),
                         ),
                       ),
                     );
+
                   },
                 ),
               ),

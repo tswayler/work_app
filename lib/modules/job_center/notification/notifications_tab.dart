@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:lottie/lottie.dart';
+
 import '../auth/auth_state_notifier.dart';
 import '../providers/notification_provider.dart';
+import '../models/notification.dart';
 
 class NotificationsTab extends ConsumerWidget {
   const NotificationsTab({super.key});
@@ -15,6 +17,7 @@ class NotificationsTab extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
+    // 🔹 If not logged in
     if (authStatus != AuthStatus.authenticated) {
       return Center(
         child: Column(
@@ -45,6 +48,7 @@ class NotificationsTab extends ConsumerWidget {
       );
     }
 
+    // 🔹 No notifications
     if (notifications.isEmpty) {
       return const Center(
         child: Text(
@@ -58,6 +62,7 @@ class NotificationsTab extends ConsumerWidget {
       );
     }
 
+    // 🔹 List of notifications
     return AnimationLimiter(
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -72,81 +77,112 @@ class NotificationsTab extends ConsumerWidget {
             child: SlideAnimation(
               verticalOffset: 50.0,
               child: FadeInAnimation(
-                child: GestureDetector(
-                  onTap: () {
+                child: Dismissible(
+                  key: ValueKey(notification.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    color: Colors.red,
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: const Icon(Icons.delete, color: Colors.white),
+                  ),
+                  onDismissed: (_) {
                     ref
                         .read(notificationProvider.notifier)
-                        .updateNotification(notification.id);
+                        .removeNotification(notification.id);
 
-                    _showNotificationSheet(
-                      context,
-                      notification.title,
-                      notification.body,
-                      notification.timestamp,
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text("Notification removed"),
+                        duration: Duration(seconds: 2),
+                      ),
                     );
                   },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isRead ? cs.surface : cs.primary.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        if (!isRead)
-                          BoxShadow(
-                            color: cs.primary.withOpacity(0.15),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                      ],
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Icon bubble
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: cs.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.notifications_active_outlined,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
+                  child: GestureDetector(
+                    onTap: () {
+                      ref
+                          .read(notificationProvider.notifier)
+                          .markAsRead(notification.id);
 
-                        // Texts
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                notification.title,
-                                style: text.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isRead ? cs.onSurfaceVariant : cs.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                notification.body,
-                                style: text.bodyMedium?.copyWith(
-                                  color: isRead ? cs.onSurfaceVariant : cs.onSurface,
-                                ),
-                              ),
-                            ],
+                      _showNotificationSheet(
+                        context,
+                        notification.title,
+                        notification.body,
+                        notification.timestamp,
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isRead
+                            ? cs.surface
+                            : cs.primary.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          if (!isRead)
+                            BoxShadow(
+                              color: cs.primary.withOpacity(0.15),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                        ],
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 🔹 Icon bubble (based on type)
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: cs.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              _iconForType(notification.type),
+                              size: 20,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 12),
 
-                        // Timestamp
-                        Text(
-                          _formatTimestamp(notification.timestamp),
-                          style: text.labelSmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                      ],
+                          // 🔹 Texts
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  notification.title,
+                                  style: text.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isRead
+                                        ? cs.onSurfaceVariant
+                                        : cs.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  notification.body,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodyMedium?.copyWith(
+                                    color: isRead
+                                        ? cs.onSurfaceVariant
+                                        : cs.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // 🔹 Timestamp
+                          Text(
+                            _formatTimestamp(notification.timestamp),
+                            style: text.labelSmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -156,6 +192,20 @@ class NotificationsTab extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  /// Choose icon based on notification type
+  IconData _iconForType(NotificationType type) {
+    switch (type) {
+      case NotificationType.cvUpload:
+        return Icons.description_outlined;
+      case NotificationType.jobApplication:
+        return Icons.work_outline;
+      case NotificationType.login:
+        return Icons.login;
+      case NotificationType.logout:
+        return Icons.logout;
+    }
   }
 
   void _showNotificationSheet(
@@ -236,6 +286,7 @@ class NotificationsTab extends ConsumerWidget {
     if (difference.inMinutes < 1) return 'Just now';
     if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
     if (difference.inHours < 24) return '${difference.inHours}h ago';
+    if (difference.inDays < 7) return '${difference.inDays}d ago';
     return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
   }
 }

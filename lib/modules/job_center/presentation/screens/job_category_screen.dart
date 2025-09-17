@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:toastification/toastification.dart';
 import 'package:lottie/lottie.dart';
-import '../../job_description/job_description_screen.dart';
 import '../../providers/job_provider.dart';
 import '../../providers/saved_jobs_provider.dart';
 import '../../providers/selected_job_provider.dart';

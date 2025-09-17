@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_transitions/go_transitions.dart'; // ✅ NEW
 
 import '../../core/theme/app_theme_type.dart';
+import '../../modules/job_center/models/job_application.dart';
 import 'route_wrappers.dart';
 
 // Job Center core
 import '../../modules/job_center/notification/notification_screen.dart';
 import '../../modules/job_center/presentation/screens/job_center_login_screen.dart';
-import '../../modules/job_center/presentation/screens/loading_screen.dart';
 import '../../modules/job_center/presentation/screens/home_screen.dart' as jobcenter;
 import '../../modules/job_center/presentation/screens/job_category_screen.dart';
 import '../../modules/job_center/presentation/screens/pdf_viewer_screen.dart' as jobcenter_pdf;
@@ -35,7 +36,38 @@ import '../../modules/job_center/profile_screens/settings_screen.dart';
 
 // User provider
 import '../../modules/job_center/providers/user_provider.dart';
-import '../../modules/job_center/models/user_model.dart';
+
+/// Keep track of the previously visited **tab** index so we can choose a slide direction.
+int _lastTabIndex = 0;
+
+/// Small helper that returns a pageBuilder which slides **left** when moving forward,
+/// and **right** when moving backward between the 3 main tabs.
+/// Uses go_transitions' fluent API and returns a Page via its builder(context, state).
+GoRouterPageBuilder _slidingTabPageBuilder({
+  required int tabIndex,
+  required Widget Function(BuildContext ctx) buildChild,
+}) {
+  return (context, state) {
+    final forward = tabIndex > _lastTabIndex;
+    _lastTabIndex = tabIndex;
+
+    // Choose the direction (you can tweak ".withFade" if you want only slide).
+    final transition = (forward
+        ? GoTransitions.slide.toLeft
+        : GoTransitions.slide.toRight)
+        .withFade;
+
+    // Build a GoRouterPageBuilder from the transition, then INVOKE it to get a Page.
+    final builder = transition.build(
+      builder: (_, __) => wrapWithModuleTheme(
+        context,
+        AppThemeType.jobCenter,
+        buildChild(context),
+      ),
+    );
+    return builder(context, state);
+  };
+}
 
 List<RouteBase> jobCenterRoutes(
     ProviderRef ref,
@@ -52,33 +84,33 @@ List<RouteBase> jobCenterRoutes(
         BottomTabNavigation(child: child),
       ),
       routes: [
+        // /jc/home  (tab index 0)
         GoRoute(
           path: '/jc/home',
-          builder: (context, state) => wrapWithModuleTheme(
-            context,
-            AppThemeType.jobCenter,
-            const jobcenter.HomeScreen(),
+          // Use pageBuilder (NOT builder) so we can return a Page with transition
+          pageBuilder: _slidingTabPageBuilder(
+            tabIndex: 0,
+            buildChild: (_) => const jobcenter.HomeScreen(),
           ),
         ),
+        // /jc/jobs  (tab index 1)
         GoRoute(
           path: '/jc/jobs',
-          builder: (context, state) => wrapWithModuleTheme(
-            context,
-            AppThemeType.jobCenter,
-            const JobRecommendationScreen(),
+          pageBuilder: _slidingTabPageBuilder(
+            tabIndex: 1,
+            buildChild: (_) => const JobRecommendationScreen(),
           ),
         ),
+        // /jc/profile  (tab index 2)
         GoRoute(
           path: '/jc/profile',
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             final auth = ref.read(authStateProvider);
-            return wrapWithModuleTheme(
-              context,
-              AppThemeType.jobCenter,
-              auth == AuthStatus.guest
-                  ? const GuestProfileScreen()
-                  : const UserProfileScreen(),
-            );
+            return _slidingTabPageBuilder(
+              tabIndex: 2,
+              buildChild: (_) =>
+              auth == AuthStatus.guest ? const GuestProfileScreen() : const UserProfileScreen(),
+            )(context, state);
           },
         ),
       ],
@@ -136,11 +168,11 @@ List<RouteBase> jobCenterRoutes(
       path: '/jobcenter/job-receipt',
       name: 'job-receipt',
       builder: (context, state) {
-        final job = state.extra as Job;
+        final application = state.extra as JobApplication;
         return wrapWithModuleTheme(
           context,
           AppThemeType.jobCenter,
-          JobReceiptScreen(job: job),
+          JobReceiptScreen(application: application),
         );
       },
     ),

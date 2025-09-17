@@ -115,6 +115,11 @@ dependencies:
   pdfx: ^2.9.2
   barcode: ^2.2.9
   flutter_file_dialog: ^3.0.2
+  go_transitions: ^0.8.2
+  flutter_easy_faq: ^1.0.1
+  badges: ^3.1.2
+  drop_down_search_field: ^1.2.2
+
 
 
 
@@ -126,6 +131,7 @@ dependencies:
 
   mime: any
   http_parser: any
+  path: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

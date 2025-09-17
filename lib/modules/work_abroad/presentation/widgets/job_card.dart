@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -51,17 +52,15 @@ class JobCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
-    return Card(
-      elevation: 0,
-      color: cs.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: cs.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      margin: const EdgeInsets.all(12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          border: Border.all(color: cs.outlineVariant.withOpacity(0.5)),
+          borderRadius: BorderRadius.circular(20),
+        ),
         child: isLoading
             ? _buildLoadingPlaceholder(theme)
             : _buildContent(context, theme),
@@ -72,122 +71,122 @@ class JobCard extends StatelessWidget {
   Widget _buildContent(BuildContext context, ThemeData theme) {
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final titleColor = isDark ? cs.onSurface : cs.primary;
-    final muted = cs.onSurface.withOpacity(0.65);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title
-        Text(
-          jobTitle,
-          style: tt.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-            color: titleColor,
-          ),
-        ),
-        const SizedBox(height: 6),
-
-        // Company
-        Text(
-          companyName,
-          style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.85)),
-        ),
-        const SizedBox(height: 8),
-
-        // Location
-        Row(
-          children: [
-            Icon(Icons.public, size: 16, color: muted),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                location,
-                style: tt.bodyMedium?.copyWith(color: muted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        // Header with logo + job info
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: cs.surfaceContainerHighest,
+                backgroundImage: logoUrl.isNotEmpty
+                    ? (logoUrl.startsWith('http') || logoUrl.startsWith('https')
+                    ? NetworkImage(logoUrl) as ImageProvider
+                    : AssetImage(logoUrl))
+                    : null,
+                child: logoUrl.isEmpty
+                    ? Icon(Icons.work_outline, color: cs.primary, size: 28)
+                    : null,
               ),
-            ),
-          ],
-        ),
 
-        const SizedBox(height: 8),
-
-        // Category + Published
-        Text(
-          'Category: $category • Published: ${getRelativeTime(datePosted)}',
-          style: tt.bodySmall?.copyWith(color: muted),
-        ),
-
-        const Divider(height: 24),
-
-        // Eligibility
-        Text(
-          'Eligibility Requirements',
-          style: tt.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: cs.onSurface,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Chip(
-          label: Text(
-            ageRange,
-            style: tt.labelSmall?.copyWith(color: cs.onError),
-          ),
-          backgroundColor: cs.error,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          side: BorderSide(color: cs.error.withOpacity(0.6)),
-        ),
-
-        const Divider(height: 28),
-
-        // Summary
-        Text(
-          'Summary Description',
-          style: tt.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: cs.onSurface,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          summary.length > 140 ? '${summary.substring(0, 140)}...' : summary,
-          style: tt.bodyMedium?.copyWith(color: cs.onSurface.withOpacity(0.9)),
-        ),
-        if (summary.length > 140)
-          TextButton(
-            onPressed: onTap,
-            style: TextButton.styleFrom(
-              foregroundColor: isDark ? cs.onSurface : cs.primary,
-              padding: EdgeInsets.zero,
-            ),
-            child: const Text('Read more'),
-          ),
-
-        const SizedBox(height: 16),
-
-        // CTA
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            ElevatedButton(
-              onPressed: onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: cs.primary,
-                foregroundColor: cs.onPrimary,
-                padding:
-                const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      jobTitle,
+                      style: tt.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      companyName,
+                      style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Posted ${getRelativeTime(datePosted)}',
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                    ),
+                  ],
                 ),
               ),
-              child: const Text('Apply'),
+              IconButton(
+                icon: Icon(
+                  isSaved ? Icons.bookmark : Icons.bookmark_border,
+                  color: cs.primary,
+                ),
+                onPressed: onSave,
+              )
+            ],
+          ),
+        ),
+
+        const Divider(height: 1),
+
+        // Metadata row with chips
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _MetaChip(icon: Icons.place, label: location),
+              _MetaChip(icon: Icons.category, label: category),
+              _MetaChip(icon: Icons.attach_money, label: '₵$salary'),
+              _MetaChip(icon: Icons.accessibility_new, label: ageRange),
+            ],
+          ),
+        ),
+
+        // Summary with frosted glass effect
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                color: cs.surface.withOpacity(0.6),
+                child: Text(
+                  summary.length > 140
+                      ? '${summary.substring(0, 140)}…'
+                      : summary,
+                  style: tt.bodyMedium?.copyWith(height: 1.4),
+                ),
+              ),
             ),
-          ],
+          ),
+        ),
+
+        // CTA button at the bottom
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          child: ElevatedButton(
+            onPressed: onTap,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: cs.primary,
+              foregroundColor: cs.onPrimary,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            child: const Text(
+              'Apply Now',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            ),
+          ),
         ),
       ],
     );
@@ -196,41 +195,39 @@ class JobCard extends StatelessWidget {
   Widget _buildLoadingPlaceholder(ThemeData theme) {
     final cs = theme.colorScheme;
     return Shimmer.fromColors(
-      baseColor: cs.outlineVariant.withOpacity(0.30),
-      highlightColor: cs.outlineVariant.withOpacity(0.12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(height: 20, width: 200, color: cs.surface),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(height: 16, width: 16, color: cs.surface),
-              const SizedBox(width: 8),
-              Container(height: 14, width: 120, color: cs.surface),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(height: 14, width: 200, color: cs.surface),
-          const SizedBox(height: 20),
-          Container(height: 16, width: 180, color: cs.surface),
-          const SizedBox(height: 8),
-          Container(height: 24, width: 110, color: cs.surface),
-          const SizedBox(height: 24),
-          Container(height: 16, width: 200, color: cs.surface),
-          const SizedBox(height: 8),
-          Container(height: 12, width: double.infinity, color: cs.surface),
-          const SizedBox(height: 6),
-          Container(height: 12, width: double.infinity, color: cs.surface),
-          const SizedBox(height: 6),
-          Container(height: 12, width: 220, color: cs.surface),
-          const SizedBox(height: 20),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Container(height: 40, width: 110, color: cs.surface),
-          ),
-        ],
+      baseColor: cs.outlineVariant.withOpacity(0.3),
+      highlightColor: cs.outlineVariant.withOpacity(0.15),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Container(height: 20, width: 200, color: cs.surface),
+            const SizedBox(height: 12),
+            Container(height: 14, width: 120, color: cs.surface),
+            const SizedBox(height: 20),
+            Container(height: 100, width: double.infinity, color: cs.surface),
+            const SizedBox(height: 20),
+            Container(height: 40, width: 140, color: cs.surface),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _MetaChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Chip(
+      avatar: Icon(icon, size: 16, color: cs.primary),
+      label: Text(label, overflow: TextOverflow.ellipsis),
+      backgroundColor: cs.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 }

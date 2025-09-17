@@ -7,15 +7,15 @@ import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'dart:typed_data';
-import '../../models/job_model.dart';
+
+import '../../models/job_application.dart';
 import '../../models/user_model.dart' as user_model;
 import '../../providers/user_provider.dart';
 
-
 class JobReceiptScreen extends ConsumerWidget {
-  final Job job;
+  final JobApplication application;
 
-  const JobReceiptScreen({super.key, required this.job});
+  const JobReceiptScreen({super.key, required this.application});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,11 +30,10 @@ class JobReceiptScreen extends ConsumerWidget {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.close, color: currentColorScheme.onSurface),
-            onPressed: () {
-              Navigator.of(context).pop();    // close sheet/dialog
-              context.go('/jc/home');         // replace stack
-            }
-
+          onPressed: () {
+            Navigator.of(context).pop();
+            context.go('/jc/home');
+          },
         ),
         actions: [
           IconButton(
@@ -43,7 +42,8 @@ class JobReceiptScreen extends ConsumerWidget {
               final user = await ref.read(userProvider.future);
 
               await Printing.layoutPdf(
-                onLayout: (PdfPageFormat format) => _generatePdf(format, job, user),
+                onLayout: (PdfPageFormat format) =>
+                    _generatePdf(format, application, user),
               );
             },
           ),
@@ -77,12 +77,19 @@ class JobReceiptScreen extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 24),
+
                             _sectionHeader("📄 Job Details", Colors.white),
-                            _infoRow("Job Title", job.title, Colors.white),
-                            _infoRow("Company", job.companyName, Colors.white),
-                            _infoRow("Location", job.location, Colors.white),
-                            _infoRow("Salary", job.salary != 0 ? "GHS ${job.salary.toStringAsFixed(2)}" : "Not specified", Colors.white),
-                            _infoRow("Job ID", job.id, Colors.white),
+                            _infoRow("Job Title", application.title, Colors.white),
+                            _infoRow("Company", application.company, Colors.white),
+                            _infoRow("Location", application.location, Colors.white),
+                            _infoRow(
+                              "Salary",
+                              application.salary != 0
+                                  ? "GHS ${application.salary.toStringAsFixed(2)}"
+                                  : "Not specified",
+                              Colors.white,
+                            ),
+                            _infoRow("Job ID", application.id, Colors.white),
 
                             const SizedBox(height: 24),
                             Divider(color: Colors.white.withOpacity(0.4)),
@@ -90,13 +97,19 @@ class JobReceiptScreen extends ConsumerWidget {
                             _sectionHeader("🙋 User Details", Colors.white),
                             _infoRow("Full Name", "${user.firstName} ${user.lastName}", Colors.white),
                             _infoRow("Email", user.email, Colors.white),
+                            if (application.cvTitle != null)
+                              _infoRow("CV Used", application.cvTitle!, Colors.white),
 
                             const SizedBox(height: 24),
                             Divider(color: Colors.white.withOpacity(0.4)),
 
                             _sectionHeader("📅 Application", Colors.white),
-                            _infoRow("Status", "Successfully Applied", Colors.white),
-                            _infoRow("Date Applied", DateTime.now().toLocal().toString().split(' ')[0], Colors.white),
+                            _infoRow("Status", application.status, Colors.white),
+                            _infoRow(
+                              "Date Applied",
+                              application.appliedDate.toLocal().toString().split(' ')[0],
+                              Colors.white,
+                            ),
                           ],
                         ),
                       ),
@@ -108,21 +121,22 @@ class JobReceiptScreen extends ConsumerWidget {
                   child: SizedBox(
                     width: MediaQuery.of(context).size.width * 0.7,
                     child: OutlinedButton.icon(
-            onPressed: () {
-            context.go('/jc/home');  // Navigate directly using GoRouter
-            },
-            icon: Icon(Icons.home_outlined, color: currentColorScheme.onPrimary),
-            label: const Text("Back to Home", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            style: OutlinedButton.styleFrom(
-            side: BorderSide(color: currentColorScheme.primary),
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            ),
-
-            ),
+                      onPressed: () {
+                        context.go('/jc/home');
+                      },
+                      icon: Icon(Icons.home_outlined, color: currentColorScheme.onPrimary),
+                      label: const Text(
+                        "Back to Home",
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: currentColorScheme.primary),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
                   ),
-
+                ),
               ],
             );
           },
@@ -183,7 +197,11 @@ class JobReceiptScreen extends ConsumerWidget {
     );
   }
 
-  Future<Uint8List> _generatePdf(PdfPageFormat format, Job job, user_model.User user) async {
+  Future<Uint8List> _generatePdf(
+      PdfPageFormat format,
+      JobApplication application,
+      user_model.User user,
+      ) async {
     final pdf = pw.Document();
 
     pdf.addPage(
@@ -207,19 +225,20 @@ class JobReceiptScreen extends ConsumerWidget {
                 ),
                 pw.SizedBox(height: 16),
                 _pdfSection("Job Details", {
-                  "Job Title": job.title,
-                  "Company": job.companyName,
-                  "Location": job.location,
-                  "Salary":  job.salary.toString(),
-                  "Job ID": job.id,
+                  "Job Title": application.title,
+                  "Company": application.company,
+                  "Location": application.location,
+                  "Salary": application.salary.toString(),
+                  "Job ID": application.id,
                 }),
                 _pdfSection("User Details", {
                   "Full Name": "${user.firstName} ${user.lastName}",
                   "Email": user.email,
+                  if (application.cvTitle != null) "CV Used": application.cvTitle!,
                 }),
                 _pdfSection("Application", {
-                  "Status": "Successfully Applied",
-                  "Date Applied": DateTime.now().toLocal().toString().split(' ')[0],
+                  "Status": application.status,
+                  "Date Applied": application.appliedDate.toLocal().toString().split(' ')[0],
                 }),
               ],
             ),

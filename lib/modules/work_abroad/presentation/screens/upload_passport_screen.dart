@@ -130,7 +130,7 @@ class UploadPassportScreen extends ConsumerWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: cs.surfaceVariant.withOpacity(0.35),
+            color: cs.surfaceContainerHighest.withOpacity(0.35),
             border: Border.all(color: cs.outlineVariant),
             borderRadius: BorderRadius.circular(8),
           ),

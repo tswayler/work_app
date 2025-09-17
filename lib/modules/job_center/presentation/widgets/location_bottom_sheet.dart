@@ -74,7 +74,7 @@ class LocationBottomSheet extends ConsumerWidget {
                     hintText: 'Search district or region',
                     prefixIcon: Icon(Icons.search, color: cs.onSurfaceVariant),
                     filled: true,
-                    fillColor: cs.surfaceVariant.withOpacity(0.6),
+                    fillColor: cs.surfaceContainerHighest.withOpacity(0.6),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     border: OutlineInputBorder(

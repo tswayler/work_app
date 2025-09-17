@@ -81,7 +81,7 @@ class _WorkAbroadHomeScreenState extends ConsumerState<WorkAbroadHomeScreen> {
     return Scaffold(
       key: scaffoldKey,
       // Force pure white in light mode; keep themed background in dark mode
-      backgroundColor: isDark ? cs.background : Colors.white,
+      backgroundColor: isDark ? cs.surface : Colors.white,
       body: CustomScrollView(
         slivers: <Widget>[
           SliverAppBar(

@@ -125,7 +125,7 @@ class _JobDescriptionScreenState extends ConsumerState<JobDescriptionScreen> {
     sameCategoryJobs.where((job) => job.id != widget.jobId).take(5).toList();
 
     return Scaffold(
-      appBar: JobDescriptionAppBar(title: widget.jobTitle),
+      appBar: JobDescriptionAppBar(title: widget.companyName),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -133,11 +133,7 @@ class _JobDescriptionScreenState extends ConsumerState<JobDescriptionScreen> {
             widget.jobTitle,
             style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
-          Text(
-            widget.companyName,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
+
           const SizedBox(height: 16),
 
           Row(children: [

@@ -154,7 +154,7 @@ class _EmptyState extends StatelessWidget {
               style: textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
-                color: cs.onBackground,
+                color: cs.onSurface,
               ),
             ),
             const SizedBox(height: 6),

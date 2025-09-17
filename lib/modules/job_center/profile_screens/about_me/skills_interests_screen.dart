@@ -53,26 +53,14 @@ class SkillsInterestsScreen extends ConsumerWidget {
               title: category,
               children: [
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 10,
+                  runSpacing: 12,
                   children: sortedSkills.map((skill) {
                     final isSelected = userSkills.any((u) => u.title == skill.title && u.isPredefined);
 
-                    return FilterChip(
-                      label: Text(skill.title),
+                    return _SkillChoiceChip(
+                      label: skill.title,
                       selected: isSelected,
-                      backgroundColor: cs.surfaceVariant,
-                      selectedColor: cs.primary.withOpacity(0.15),
-                      checkmarkColor: cs.primary,
-                      labelStyle: TextStyle(
-                        color: isSelected ? cs.primary : cs.onSurface,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                      ),
-                      shape: StadiumBorder(
-                        side: BorderSide(
-                          color: isSelected ? cs.primary : cs.outlineVariant,
-                        ),
-                      ),
                       onSelected: (selected) {
                         if (selected) {
                           ref.read(skillsInterestsProvider.notifier).addSkillInterest(
@@ -173,7 +161,7 @@ class SkillsInterestsScreen extends ConsumerWidget {
                 decoration: InputDecoration(
                   hintText: "e.g. Design Thinking",
                   filled: true,
-                  fillColor: cs.surfaceVariant,
+                  fillColor: cs.surfaceContainerHighest,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
@@ -209,6 +197,44 @@ class SkillsInterestsScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Cupertino/HIG style choice chip
+class _SkillChoiceChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  const _SkillChoiceChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: onSelected,
+      selectedColor: cs.primary.withOpacity(0.15),
+      backgroundColor: cs.surfaceContainerHighest,
+      checkmarkColor: cs.primary,
+      labelStyle: text.bodyMedium?.copyWith(
+        color: selected ? cs.primary : cs.onSurface,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(30),
+        side: BorderSide(
+          color: selected ? cs.primary : cs.outlineVariant,
+        ),
+      ),
     );
   }
 }

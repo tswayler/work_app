@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
+import 'package:badges/badges.dart' as badges;
 
 import 'package:work_app/modules/job_center/presentation/widgets/job_center_leave_or_logout_sheet.dart';
 import '../../auth/auth_state_notifier.dart';
+import '../../providers/notification_provider.dart'; // ✅ your provider
 
 class JobCenterHeader extends ConsumerWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
@@ -18,12 +20,16 @@ class JobCenterHeader extends ConsumerWidget {
         ? Colors.white.withOpacity(0.10)
         : Colors.black.withOpacity(0.08);
 
+    // ✅ Read notifications
+    final notifications = ref.watch(notificationProvider);
+    final unreadCount = notifications.where((n) => !n.isRead).length;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // ⬅️ Modules icon -> SweetSheet (Leave or Logout)
+          // ⬅️ Leave/Logout
           InkWell(
             borderRadius: BorderRadius.circular(100),
             onTap: () {
@@ -63,7 +69,7 @@ class JobCenterHeader extends ConsumerWidget {
             ),
           ),
 
-          // 🔔 Notifications (GoRouter)
+          // 🔔 Notifications with Badge
           InkWell(
             borderRadius: BorderRadius.circular(100),
             onTap: () => context.push('/jc/notifications'),
@@ -75,10 +81,27 @@ class JobCenterHeader extends ConsumerWidget {
                 shape: BoxShape.circle,
                 color: btnBg,
               ),
-              child: const Icon(
-                LucideIcons.bell,
-                color: Colors.white,
-                size: 20,
+              child: badges.Badge(
+                showBadge: unreadCount > 0,
+                badgeContent: Text(
+                  '$unreadCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                badgeStyle: badges.BadgeStyle(
+                  badgeColor: Colors.redAccent,
+                  padding: const EdgeInsets.all(5),
+                  elevation: 3,
+                ),
+                position: badges.BadgePosition.topEnd(top: -9, end: -4),
+                child: const Icon(
+                  LucideIcons.bell,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
             ),
           ),

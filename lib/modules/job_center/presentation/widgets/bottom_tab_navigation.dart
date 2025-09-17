@@ -12,14 +12,14 @@ class BottomTabNavigation extends ConsumerWidget {
   const BottomTabNavigation({super.key, required this.child});
 
   static final List<String> _routes = [
-    '/jobcenter/dashboard/home',
-    '/jobcenter/dashboard/jobs',
-    '/jobcenter/dashboard/profile',
+    '/jc/home',
+    '/jc/jobs',
+    '/jc/profile',
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final location = GoRouterState.of(context).uri.toString();
+    final location = GoRouterState.of(context).uri.path; // ✅ use path
     final authStatus = ref.watch(authStateProvider);
 
     int currentIndex = _routes.indexWhere((r) => location.startsWith(r));
@@ -30,7 +30,7 @@ class BottomTabNavigation extends ConsumerWidget {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex,
         onTap: (index) {
-          context.go(_routes[index]);
+          context.go(_routes[index]); // ✅ matches ShellRoute
         },
         items: const [
           BottomNavigationBarItem(
@@ -59,3 +59,4 @@ class BottomTabNavigation extends ConsumerWidget {
     );
   }
 }
+

@@ -79,7 +79,7 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
       animateChildDecoration: true,
       rtlOpening: false,
       openScale: 0.85,
-      openRatio: 0.75,
+      openRatio: 0.85,
       childDecoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(16)),
       ),

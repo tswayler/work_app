@@ -69,7 +69,7 @@ class JobApplyBottomBar extends ConsumerWidget {
                     ? null
                     : () async {
                   if (!isLoggedIn) {
-                    context.push('/work-abroad/login');
+                    context.go('/work-abroad/login');
                     return;
                   }
 

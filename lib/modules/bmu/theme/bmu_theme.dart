@@ -33,7 +33,6 @@ class BMUTheme {
       // still use accent in dark; text stays dark for contrast on light chip
       secondary: BMUColors.accent,
       onSecondary: Colors.black,
-      background: BMUColors.darkBackground,
       surface: BMUColors.darkSurface,
     );
 
@@ -48,7 +47,7 @@ class BMUTheme {
       useMaterial3: true,
       brightness: cs.brightness,
       colorScheme: cs,
-      scaffoldBackgroundColor: cs.background,
+      scaffoldBackgroundColor: cs.surface,
       canvasColor: cs.surface,
       textTheme: textTheme,
 
@@ -82,7 +81,7 @@ class BMUTheme {
           foregroundColor: cs.onPrimary,    // white text on red
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          disabledBackgroundColor: cs.surfaceVariant,
+          disabledBackgroundColor: cs.surfaceContainerHighest,
           disabledForegroundColor: cs.onSurface.withOpacity(0.38),
         ),
       ),
@@ -107,7 +106,7 @@ class BMUTheme {
       // Inputs
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? cs.surfaceVariant.withOpacity(.35) : cs.surfaceVariant,
+        fillColor: isDark ? cs.surfaceContainerHighest.withOpacity(.35) : cs.surfaceContainerHighest,
         hintStyle: TextStyle(color: cs.onSurface.withOpacity(0.6)),
         labelStyle: TextStyle(color: cs.onSurface.withOpacity(0.9)),
         helperStyle: TextStyle(color: cs.onSurfaceVariant),
@@ -135,7 +134,7 @@ class BMUTheme {
 
       // Chips
       chipTheme: ChipThemeData(
-        backgroundColor: cs.surfaceVariant,
+        backgroundColor: cs.surfaceContainerHighest,
         selectedColor: cs.secondaryContainer,
         labelStyle: TextStyle(color: cs.onSurface),
         secondaryLabelStyle: TextStyle(color: cs.onSecondaryContainer),

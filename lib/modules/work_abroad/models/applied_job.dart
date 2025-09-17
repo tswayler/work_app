@@ -65,8 +65,8 @@ class AppliedJob {
   }
 
   factory AppliedJob.fromJson(Map<String, dynamic> json) {
-    String _s(dynamic v) => (v is String) ? v : '';
-    DateTime? _dt(dynamic v) {
+    String s(dynamic v) => (v is String) ? v : '';
+    DateTime? dt(dynamic v) {
       final s = v?.toString();
       if (s == null || s.isEmpty) return null;
       return DateTime.tryParse(s);
@@ -79,10 +79,10 @@ class AppliedJob {
       appliedAt: DateTime.tryParse(json['applied_at']?.toString() ?? '') ??
           DateTime.now(),
       status: json['status'] as String?,
-      jobTitle: _s(json['job_title']),
-      companyName: _s(json['company_name']),
-      location: _s(json['location']),
-      withdrawPendingUntil: _dt(json['withdraw_pending_until']),
+      jobTitle: s(json['job_title']),
+      companyName: s(json['company_name']),
+      location: s(json['location']),
+      withdrawPendingUntil: dt(json['withdraw_pending_until']),
       job: null, // never persisted
     );
   }

@@ -37,11 +37,11 @@ class ApplicationDetailScreen extends ConsumerWidget {
     final appliedDate = _yyyyMmDd(application.appliedAt);
 
     return Scaffold(
-      backgroundColor: cs.background,
+      backgroundColor: cs.surface,
       appBar: AppBar(
         title: const Text('Application Details'),
-        backgroundColor: cs.background,
-        foregroundColor: cs.onBackground,
+        backgroundColor: cs.surface,
+        foregroundColor: cs.onSurface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
@@ -151,7 +151,7 @@ class ApplicationDetailScreen extends ConsumerWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: cs.surfaceVariant.withOpacity(0.35),
+                            color: cs.surfaceContainerHighest.withOpacity(0.35),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: cs.outlineVariant),
                           ),
@@ -325,7 +325,7 @@ Widget _userInfoCard(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: cs.surfaceVariant.withOpacity(0.35),
+      color: cs.surfaceContainerHighest.withOpacity(0.35),
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: cs.outlineVariant, width: 1),
     ),

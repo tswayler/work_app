@@ -238,10 +238,8 @@ class _SignInFormState extends ConsumerState<SignInForm>
           .login(emailController.text.trim(), passwordController.text);
 
       // If login() is async, give it a moment (safe no-op if sync).
-      if (result is Future) {
-        await result;
-      }
-      // Hand off to the parent (e.g., navigate to LoadingScreen)
+      await result;
+          // Hand off to the parent (e.g., navigate to LoadingScreen)
       widget.onLogin(emailController);
     } finally {
       if (mounted) setState(() => _isLoading = false);

@@ -93,6 +93,15 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
 
     return Scaffold(
       backgroundColor: color.surface,
+      appBar: AppBar(
+        backgroundColor: color.surface,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          color: color.primary,
+          onPressed: () => context.pop(), // ✅ Back navigation
+        ),
+      ),
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,

@@ -1,199 +1,184 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:go_router/go_router.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
-import 'issue_chat_screen.dart';
 
-class IssueReportScreen extends StatelessWidget {
+import '../../providers/bmu_support_provider.dart';
+import '../widgets/issue_selection_sheet.dart';
+import '../../models/bmu_support_session.dart';
+
+class IssueReportScreen extends ConsumerWidget {
   const IssueReportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final sessions = ref.watch(supportSessionProvider);
+
+    // Find active session
+    final activeSession = sessions.isNotEmpty
+        ? sessions.lastWhere(
+          (s) => s.isActive,
+      orElse: () => SupportSession(
+        id: '',
+        issue: '',
+        userName: '',
+        phoneNumber: '',
+        messages: const [],
+        isActive: false,
+      ),
+    )
+        : null;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFDF5E6),
+      backgroundColor: cs.surface,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: IconButton(
+            icon: const Icon(Icons.close, size: 26),
+            color: cs.onSurface,
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+        centerTitle: true,
+        title: Text(
+          "Support",
+          style: GoogleFonts.inter(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: cs.onSurface,
+          ),
+        ),
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Top Third - Greeting
-            Expanded(
-              child: Container(
-                color: const Color(0xFFFDF5E6),
-                child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+
+              // Greeting
+              Text(
+                "Hi, I’m Big Benny 👋",
+                style: GoogleFonts.pacifico(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w600,
+                  color: cs.primary,
+                ),
+                textAlign: TextAlign.center,
+              )
+                  .animate()
+                  .fadeIn(duration: 500.ms)
+                  .scale(delay: 200.ms, duration: 300.ms),
+
+              const SizedBox(height: 24),
+
+              // Bot Illustration
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.asset(
+                  'assets/bot.jpg',
+                  height: 200,
+                  width: 200,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Icon(
+                    Icons.android,
+                    size: 120,
+                    color: cs.primary,
+                  ),
+                ),
+              )
+                  .animate()
+                  .fadeIn(duration: 600.ms)
+                  .moveY(begin: -20, end: 0, duration: 600.ms),
+
+              const Spacer(),
+
+              // Prompt
+              Text(
+                "How can I help you today?",
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w500,
+                  color: cs.onSurface.withOpacity(0.9),
+                ),
+                textAlign: TextAlign.center,
+              ).animate().fadeIn(delay: 400.ms),
+
+              const SizedBox(height: 28),
+
+              // Start Chat Button
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => _showIssuesModal(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: cs.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
                   child: Text(
-                    "Hi, I’m Big Benny!",
-                    style: GoogleFonts.pacifico(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFFEF3340),
+                    "Start a new chat",
+                    style: GoogleFonts.inter(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onPrimary,
                     ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 500.ms)
-                      .scale(delay: 200.ms, duration: 300.ms),
+                  ),
                 ),
               ),
-            ),
 
-            // Middle Third - Bot Image
-            Expanded(
-              child: Container(
-                color: const Color(0xFFFDF5E6),
-                child: Center(
-                  child: Image.asset(
-                    'assets/bot.jpg',
-                    width: 250,
-                    height: 250,
-                  )
-                      .animate()
-                      .fadeIn(duration: 600.ms)
-                      .moveY(begin: -30, end: 0, duration: 600.ms),
-                ),
-              ),
-            ),
+              const SizedBox(height: 14),
 
-            // Bottom Third - Button
-            Expanded(
-              child: Container(
-                color: const Color(0xFFFDF5E6),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "How can I help you?",
-                      style: GoogleFonts.roboto(
-                        fontSize: 22,
-                        color: Colors.black87,
-                      ),
-                    ).animate().fadeIn(delay: 500.ms),
-                    const SizedBox(height: 20),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () => _showIssuesModal(context),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            backgroundColor: const Color(0xFFEF3340),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                          ),
-                          child: Text(
-                            "Start a new chat",
-                            style: GoogleFonts.roboto(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
+              // Resume Button if session exists
+              if (activeSession != null && activeSession.isActive)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      context.push(
+                        '/bmu/support/chat',
+                        extra: {'sessionId': activeSession.id},
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: cs.primary, width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                  ],
+                    child: Text(
+                      "Resume Chat (${activeSession.issue})",
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: cs.primary,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+
+              const SizedBox(height: 40),
+            ],
+          ),
         ),
       ),
     );
   }
 
   void _showIssuesModal(BuildContext context) {
-    final List<String> commonIssues = [
-      'Login Issues',
-      'Payment Issues',
-      'Account Locked',
-      'Unable to Access Features',
-      'Data Synchronization Error',
-      'App Crashes',
-      'Missing Notifications',
-      'Slow Performance',
-      'Other Issue',
-    ];
-
     showMaterialModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.85,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFDF5E6),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          border: Border.all(color: Colors.grey.withOpacity(0.3)),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Close Button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.black45),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-
-            // Title
-            Text(
-              "Select an Issue",
-              style: GoogleFonts.roboto(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // List of Issues
-            Expanded(
-              child: ListView.builder(
-                itemCount: commonIssues.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: const Color(0xFFEF3340),
-                          width: 1.0,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        color: Colors.white,
-                      ),
-                      child: ListTile(
-                        title: Text(
-                          commonIssues[index],
-                          style: GoogleFonts.roboto(
-                            fontSize: 16,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right, color: Color(0xFFEF3340)),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => IssueChatScreen(
-                                issue: commonIssues[index],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+      builder: (context) => const IssueSelectionSheet(),
     );
   }
 }

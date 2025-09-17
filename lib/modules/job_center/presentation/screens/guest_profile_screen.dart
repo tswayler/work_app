@@ -1,133 +1,172 @@
+// lib/modules/job_center/presentation/screens/guest_profile_screen.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-
-import '../../job_description/apply_tab.dart';
-
+import 'package:go_router/go_router.dart';
 
 class GuestProfileScreen extends ConsumerWidget {
   const GuestProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 🔹 Transparent status bar for immersive look
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
+      statusBarIconBrightness:
+      Theme.of(context).brightness == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
+      statusBarBrightness:
+      Theme.of(context).brightness == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
     ));
 
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDarkMode = theme.brightness == Brightness.dark;
+    final cs = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text('Guest Profile'),
-        elevation: 0,
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Profile Avatar
-            Container(
-              width: 120,
-              height: 120,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [Color(0xFF4DB6AC), Color(0xFF00897B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: const Icon(Icons.account_circle, size: 100, color: Colors.white),
-            ),
-            const SizedBox(height: 20),
-
-            Text(
-              'Guest User',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Feature Banner
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: isDarkMode
-                    ? colorScheme.surfaceContainerHighest
-                    : colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Sign in to unlock the full experience:',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _featureItem(LucideIcons.heart, 'Save favorite jobs', theme),
-                  _featureItem(LucideIcons.send, 'Apply directly from the app', theme),
-                  _featureItem(LucideIcons.chartBar, 'Track your applications', theme),
-                  _featureItem(LucideIcons.userCog, 'Manage your profile and CVs', theme),
-                  _featureItem(LucideIcons.sparkles, 'Get personalized recommendations', theme),
+      body: Stack(
+        children: [
+          // 🔹 Full gradient background
+          Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  cs.primary, // strong teal
+                  cs.primary.withOpacity(0.85),
+                  cs.primary.withOpacity(0.65),
+                  cs.surface, // fades nicely into card background
                 ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.0, 0.3, 0.6, 1.0],
               ),
             ),
-            const SizedBox(height: 32),
+          ),
 
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => showAuthBottomSheet(context, ref),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colorScheme.primary),
-                  foregroundColor: colorScheme.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+          // 🔹 Foreground content
+          SafeArea(
+            child: Column(
+              children: [
+                const SizedBox(height: 32),
+                // Avatar
+                const CircleAvatar(
+                  radius: 46,
+                  backgroundColor: Colors.white24,
+                  child: Icon(Icons.account_circle,
+                      size: 92, color: Colors.white),
                 ),
-                child: Text(
-                  'Log In to Continue',
-                  style: theme.textTheme.titleMedium?.copyWith(
+                const SizedBox(height: 12),
+                // Username
+                Text(
+                  "Guest User",
+                  style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    color: cs.onPrimary,
                   ),
                 ),
-              ),
+                const SizedBox(height: 4),
+                Text(
+                  "Log in to personalize your profile",
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: cs.onPrimary.withOpacity(0.9),
+                  ),
+                ),
+                const Spacer(),
+
+                // Floating card with features
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 30),
+                  decoration: BoxDecoration(
+                    color: cs.surface,
+                    borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "Sign in to unlock the full experience",
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _featureItem(
+                          LucideIcons.heart, "Save favorite jobs", theme),
+                      _featureItem(LucideIcons.send,
+                          "Apply directly from the app", theme),
+                      _featureItem(LucideIcons.chartBar,
+                          "Track your applications", theme),
+                      _featureItem(LucideIcons.userCog,
+                          "Manage your profile and CVs", theme),
+                      _featureItem(LucideIcons.sparkles,
+                          "Get personalized recommendations", theme),
+                      const SizedBox(height: 28),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => context.push('/jobcenter/login'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: cs.primary,
+                            foregroundColor: cs.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            "Log In to Continue",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _featureItem(IconData icon, String text, ThemeData theme) {
+    final cs = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          Container(
+            decoration: BoxDecoration(
+              color: cs.primary.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            padding: const EdgeInsets.all(6),
+            child: Icon(icon, size: 18, color: cs.primary),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                height: 1.5,
+                color: cs.onSurface,
+              ),
             ),
           ),
         ],

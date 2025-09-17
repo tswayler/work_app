@@ -50,7 +50,7 @@ class JobsByContinentScreen extends ConsumerWidget {
                     location: [
                       job.country,
                       if ((job.region ?? '').isNotEmpty) job.region!
-                    ].where((s) => s != null && s!.trim().isNotEmpty).join(', '),
+                    ].where((s) => s.trim().isNotEmpty).join(', '),
                     salary: job.salary ?? 'Salary not specified',
                     category: job.categoryName ?? job.categoryId.toString(),
                     ageRange: job.ageRange ?? 'N/A',

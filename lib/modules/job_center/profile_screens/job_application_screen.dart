@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../presentation/widgets/application_details_sheet.dart';
 import '../presentation/widgets/job_application_card.dart';
-import '../presentation/widgets/show_application_details.dart';
 import '../providers/job_application_provider.dart';
 
 class JobApplicationsScreen extends ConsumerWidget {

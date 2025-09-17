@@ -34,7 +34,7 @@ Widget workAbroadCVCard({
         Container(
           height: 150,
           decoration: BoxDecoration(
-            color: cs.surfaceVariant.withOpacity(0.35),
+            color: cs.surfaceContainerHighest.withOpacity(0.35),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
           ),
           alignment: Alignment.center,

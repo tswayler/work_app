@@ -26,17 +26,21 @@ class WorkAbroadExtraColors extends ThemeExtension<WorkAbroadExtraColors> {
   }
 
   @override
-  WorkAbroadExtraColors lerp(ThemeExtension<WorkAbroadExtraColors>? other, double t) {
+  WorkAbroadExtraColors lerp(
+      ThemeExtension<WorkAbroadExtraColors>? other, double t) {
     if (other is! WorkAbroadExtraColors) return this;
     return WorkAbroadExtraColors(
-      darkHeaderBlue: Color.lerp(darkHeaderBlue, other.darkHeaderBlue, t) ?? darkHeaderBlue,
-      lightHeaderBlend: Color.lerp(lightHeaderBlend, other.lightHeaderBlend, t) ?? lightHeaderBlend,
+      darkHeaderBlue:
+      Color.lerp(darkHeaderBlue, other.darkHeaderBlue, t) ?? darkHeaderBlue,
+      lightHeaderBlend:
+      Color.lerp(lightHeaderBlend, other.lightHeaderBlend, t) ??
+          lightHeaderBlend,
     );
   }
 }
 
 class WorkAbroadTheme {
-  /// Light theme — locked to brand blue + cyan, avoids Material's purple seed bug
+  /// Light theme — locked to brand blue + cyan
   static ThemeData get lightTheme {
     final cs = ColorScheme.fromSeed(
       seedColor: WorkAbroadColors.primary,
@@ -46,11 +50,10 @@ class WorkAbroadTheme {
       onPrimary: Colors.white,
       secondary: WorkAbroadColors.accent,
       onSecondary: Colors.black,
-      background: WorkAbroadColors.background,
       surface: WorkAbroadColors.surface,
       error: WorkAbroadColors.error,
       outline: WorkAbroadColors.divider,
-      surfaceVariant: WorkAbroadColors.background,
+      surfaceContainerHighest: WorkAbroadColors.background,
     );
 
     return _build(
@@ -72,11 +75,10 @@ class WorkAbroadTheme {
       onPrimary: Colors.white,
       secondary: WorkAbroadColors.darkAccent,
       onSecondary: Colors.black,
-      background: WorkAbroadColors.darkBackground,
       surface: WorkAbroadColors.darkSurface,
       error: WorkAbroadColors.darkError,
       outline: WorkAbroadColors.darkDivider,
-      surfaceVariant: WorkAbroadColors.darkSurface,
+      surfaceContainerHighest: WorkAbroadColors.darkSurface,
     );
 
     return _build(
@@ -93,16 +95,15 @@ class WorkAbroadTheme {
     required WorkAbroadExtraColors extras,
   }) {
     final isDark = cs.brightness == Brightness.dark;
-    final textTheme = isDark
-        ? WorkAbroadTextStyles.dark(cs)
-        : WorkAbroadTextStyles.light(cs);
+    final textTheme =
+    isDark ? WorkAbroadTextStyles.dark(cs) : WorkAbroadTextStyles.light(cs);
 
     return ThemeData(
       useMaterial3: true,
       brightness: cs.brightness,
       colorScheme: cs,
       textTheme: textTheme,
-      scaffoldBackgroundColor: cs.background,
+      scaffoldBackgroundColor: cs.surface,
       canvasColor: cs.surface,
       extensions: <ThemeExtension<dynamic>>[extras],
 
@@ -135,8 +136,9 @@ class WorkAbroadTheme {
           backgroundColor: cs.primary,
           foregroundColor: cs.onPrimary,
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          disabledBackgroundColor: cs.surfaceVariant,
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          disabledBackgroundColor: cs.surfaceContainerHighest,
           disabledForegroundColor: cs.onSurface.withOpacity(0.38),
         ),
       ),
@@ -144,31 +146,34 @@ class WorkAbroadTheme {
         style: FilledButton.styleFrom(
           backgroundColor: cs.secondary,
           foregroundColor: cs.onSecondary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: cs.primary,
           side: BorderSide(color: cs.outline),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: cs.primary),
-      ),
+      textButtonTheme:
+      TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: cs.primary)),
 
       // Inputs
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? cs.surfaceVariant.withOpacity(.35) : cs.surfaceVariant,
+        fillColor:
+        isDark ? cs.surfaceContainerHighest.withOpacity(.35) : cs.surfaceContainerHighest,
         hintStyle: TextStyle(color: cs.onSurface.withOpacity(0.6)),
         labelStyle: TextStyle(color: cs.onSurface.withOpacity(0.9)),
         helperStyle: TextStyle(color: cs.onSurfaceVariant),
         errorStyle: TextStyle(color: cs.error),
         prefixIconColor: cs.onSurface.withOpacity(0.8),
         suffixIconColor: cs.onSurface.withOpacity(0.8),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding:
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: cs.outlineVariant),
@@ -189,7 +194,7 @@ class WorkAbroadTheme {
 
       // Chips
       chipTheme: ChipThemeData(
-        backgroundColor: cs.surfaceVariant,
+        backgroundColor: cs.surfaceContainerHighest,
         selectedColor: cs.secondaryContainer,
         labelStyle: TextStyle(color: cs.onSurface),
         secondaryLabelStyle: TextStyle(color: cs.onSecondaryContainer),
@@ -209,9 +214,8 @@ class WorkAbroadTheme {
       // SnackBar
       snackBarTheme: SnackBarThemeData(
         backgroundColor: isDark ? cs.inverseSurface : cs.surface,
-        contentTextStyle: TextStyle(
-          color: isDark ? cs.onInverseSurface : cs.onSurface,
-        ),
+        contentTextStyle:
+        TextStyle(color: isDark ? cs.onInverseSurface : cs.onSurface),
         actionTextColor: cs.primary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -230,8 +234,10 @@ class WorkAbroadTheme {
         backgroundColor: cs.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        titleTextStyle: textTheme.titleLarge?.copyWith(color: cs.onSurface),
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: cs.onSurface),
+        titleTextStyle:
+        textTheme.titleLarge?.copyWith(color: cs.onSurface),
+        contentTextStyle:
+        textTheme.bodyMedium?.copyWith(color: cs.onSurface),
       ),
     );
   }

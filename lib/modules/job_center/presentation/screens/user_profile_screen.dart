@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 import '../../auth/auth_helper.dart';
 import '../../models/user_model.dart' as user_model;
@@ -17,22 +18,18 @@ class UserProfileScreen extends ConsumerWidget {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness:
-      Theme.of(context).brightness == Brightness.dark
-          ? Brightness.light
-          : Brightness.dark,
+      Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
       statusBarBrightness:
-      Theme.of(context).brightness == Brightness.dark
-          ? Brightness.light
-          : Brightness.dark,
+      Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
     ));
 
     final userAsync = ref.watch(userProvider);
 
     return Scaffold(
-      extendBodyBehindAppBar: true, // let gradient go behind status bar
+      extendBodyBehindAppBar: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
-        top: false, // allow gradient behind status bar
+        top: false,
         child: userAsync.when(
           data: (user) => _ProfileContent(user: user, ref: ref),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -54,6 +51,110 @@ class _ProfileContent extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
+    // Build all top-level items we want to animate
+    final items = <Widget>[
+      // Faux app bar row
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const SizedBox(width: 48),
+          Text(
+            'Profile',
+            style: text.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          IconButton(
+            onPressed: () => context.push('/jobcenter/settings'),
+            icon: const Icon(LucideIcons.settings2, color: Colors.white),
+            tooltip: 'Settings',
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+
+      // Profile card
+      _ProfileCard(
+        user: user,
+        onEdit: () => context.push('/jobcenter/about-me', extra: user),
+      ),
+      const SizedBox(height: 20),
+
+      // Account section
+      _SectionCard(
+        title: 'Account',
+        children: [
+          _SettingTile(
+            icon: LucideIcons.bookmark,
+            title: 'Saved Jobs',
+            subtitle: 'Your saved job listings',
+            onTap: () => context.push('/jobcenter/saved-jobs'),
+          ),
+          _SettingTile(
+            icon: LucideIcons.briefcase,
+            title: 'Job Applications',
+            subtitle: 'Track your applications',
+            onTap: () => context.push('/jobcenter/applications'),
+          ),
+          _SettingTile(
+            icon: LucideIcons.fileText,
+            title: 'CV Upload',
+            subtitle: 'Manage and upload your CVs',
+            onTap: () => context.push('/jobcenter/upload-cv'),
+          ),
+          _SettingTile(
+            icon: LucideIcons.bell,
+            title: 'Notifications',
+            subtitle: 'Push & email alerts',
+            onTap: () => context.push('/jc/notifications'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+
+      // Support section
+      _SectionCard(
+        title: 'Support',
+        children: [
+          _SettingTile(
+            icon: LucideIcons.headphones,
+            title: 'Help & Support',
+            subtitle: 'FAQs, contact us',
+            onTap: () => context.push('/jobcenter/help-support'),
+          ),
+          _SettingTile(
+            icon: LucideIcons.shield,
+            title: 'Privacy Policy',
+            subtitle: 'Read our privacy terms',
+            onTap: () => context.push('/jobcenter/privacy-policy'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 24),
+
+      // Sign out
+      FilledButton.tonal(
+        onPressed: () async {
+          await AuthHelper.handleLogout(context, ref);
+          context.go('/jc/home');
+        },
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.red.withOpacity(0.08),
+          foregroundColor: Colors.redAccent,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(LucideIcons.logOut, size: 18),
+            SizedBox(width: 8),
+            Text('Sign out'),
+          ],
+        ),
+      ),
+    ];
+
     return Stack(
       children: [
         // 🔹 Gradient header background
@@ -73,109 +174,23 @@ class _ProfileContent extends StatelessWidget {
           ),
         ),
 
-        // Content
+        // 🔹 Animated content
         SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              // Faux app bar row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const SizedBox(width: 48),
-                  Text(
-                    'Profile',
-                    style: text.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white, // ✅ white on gradient
-                    ),
+          child: AnimationLimiter(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                return AnimationConfiguration.staggeredList(
+                  position: index,
+                  duration: const Duration(milliseconds: 420),
+                  child: SlideAnimation(
+                    verticalOffset: 40,
+                    child: FadeInAnimation(child: items[index]),
                   ),
-                  IconButton(
-                    onPressed: () => context.push('/jobcenter/settings'),
-                    icon: const Icon(LucideIcons.settings2, color: Colors.white),
-                    tooltip: 'Settings',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Profile card
-              _ProfileCard(
-                user: user,
-                onEdit: () => context.push('/jobcenter/about-me', extra: user),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Account section
-              _SectionCard(
-                title: 'Account',
-                children: [
-                  _SettingTile(
-                    icon: LucideIcons.bookmark,
-                    title: 'Saved Jobs',
-                    subtitle: 'Your saved job listings',
-                    onTap: () => context.push('/jobcenter/saved-jobs'),
-                  ),
-                  _SettingTile(
-                    icon: LucideIcons.briefcase,
-                    title: 'Job Applications',
-                    subtitle: 'Track your applications',
-                    onTap: () => context.push('/jobcenter/applications'),
-                  ),
-                  _SettingTile(
-                    icon: LucideIcons.bell,
-                    title: 'Notifications',
-                    subtitle: 'Push & email alerts',
-                    onTap: () => context.push('/jc/notifications'),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Support section
-              _SectionCard(
-                title: 'Support',
-                children: [
-                  _SettingTile(
-                    icon: LucideIcons.headphones,
-                    title: 'Help & Support',
-                    subtitle: 'FAQs, contact us',
-                    onTap: () => context.push('/jobcenter/help-support'),
-                  ),
-                  _SettingTile(
-                    icon: LucideIcons.shield,
-                    title: 'Privacy Policy',
-                    subtitle: 'Read our privacy terms',
-                    onTap: () => context.push('/jobcenter/privacy-policy'),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // Sign out
-              FilledButton.tonal(
-                onPressed: () async {
-                  await AuthHelper.handleLogout(context, ref);
-                  context.go('/jc/home');
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.red.withOpacity(0.08),
-                  foregroundColor: Colors.redAccent,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(LucideIcons.logOut, size: 18),
-                    SizedBox(width: 8),
-                    Text('Sign out'),
-                  ],
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -227,7 +242,7 @@ class _ProfileCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundColor: cs.surfaceVariant,
+                    backgroundColor: cs.surfaceContainerHighest,
                     backgroundImage: hasAvatar ? NetworkImage(user.avatar) : null,
                     child: !hasAvatar
                         ? Icon(LucideIcons.user, size: 30, color: cs.onSurfaceVariant)
@@ -246,8 +261,7 @@ class _ProfileCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: cs.surface, width: 2),
                         ),
-                        child: Icon(LucideIcons.camera,
-                            size: 14, color: cs.onPrimary),
+                        child: Icon(LucideIcons.camera, size: 14, color: cs.onPrimary),
                       ),
                     ),
                   ),
@@ -264,9 +278,7 @@ class _ProfileCard extends StatelessWidget {
                           color: cs.onSurface,
                         )),
                     const SizedBox(height: 2),
-                    Text(user.email,
-                        style:
-                        text.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(user.email, style: text.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -297,6 +309,108 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _SectionCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            ),
+            child: Text(
+              title,
+              style: text.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: cs.onSurface,
+              ),
+            ),
+          ),
+
+          // Animate child tiles inside this section
+          AnimationLimiter(
+            child: Column(
+              children: List.generate(children.length, (index) {
+                return AnimationConfiguration.staggeredList(
+                  position: index,
+                  duration: const Duration(milliseconds: 350),
+                  child: SlideAnimation(
+                    horizontalOffset: 20,
+                    child: FadeInAnimation(
+                      child: children[index],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool danger;
+  final VoidCallback onTap;
+
+  const _SettingTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.danger = false, // ✅ default value
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: danger ? Colors.redAccent : cs.primary, size: 20),
+      ),
+      title: Text(
+        title,
+        style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSurface),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: TextStyle(color: cs.onSurfaceVariant)),
+      trailing: Icon(LucideIcons.chevronRight, color: cs.onSurfaceVariant),
+      onTap: onTap,
+    );
+  }
+}
+
+
 class _Stat extends StatelessWidget {
   final String label;
   final String value;
@@ -323,10 +437,7 @@ class _Stat extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: cs.onSurface,
                   )),
-              Text(label,
-                  style: text.labelSmall?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  )),
+              Text(label, style: text.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
             ],
           ),
         ],
@@ -346,90 +457,6 @@ class _StatDivider extends StatelessWidget {
       height: 26,
       margin: const EdgeInsets.symmetric(horizontal: 8),
       color: cs.outlineVariant,
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _SectionCard({required this.title, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: cs.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            decoration: BoxDecoration(
-              color: cs.surfaceVariant,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-            ),
-            child: Text(
-              title,
-              style: text.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-class _SettingTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final bool danger;
-  final VoidCallback onTap;
-
-  const _SettingTile({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.subtitle,
-    this.danger = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: cs.surfaceVariant,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(icon, color: danger ? Colors.redAccent : cs.primary, size: 20),
-      ),
-      title: Text(
-        title,
-        style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSurface),
-      ),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, style: TextStyle(color: cs.onSurfaceVariant)),
-      trailing: Icon(LucideIcons.chevronRight, color: cs.onSurfaceVariant),
-      onTap: onTap,
     );
   }
 }

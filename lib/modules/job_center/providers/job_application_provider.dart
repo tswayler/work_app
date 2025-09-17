@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import '../config/config.dart';
 import '../data/local_storage.dart';
 import '../models/job_application.dart';
+import '../models/notification.dart';
+import 'notification_provider.dart';
 import 'job_provider.dart'; // for jobByIdProvider
 
 /// Toggle mock/local vs server mode.
@@ -38,20 +40,21 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
     await _fetchFromServer();
   }
 
-  Future<void> submitApplication({
+  /// ✅ Now returns JobApplication
+  Future<JobApplication> submitApplication({
     required String jobId,
     required String cvId,
   }) async {
-    // prevent duplicates in both modes
+    // prevent duplicates
     if (state.any((a) => a.id == jobId)) {
       debugPrint('❌ [JobApplication] Already applied: jobId=$jobId');
       throw Exception('You have already applied for this job.');
     }
 
     if (kUseMockApplications) {
-      await _submitLocal(jobId: jobId, cvId: cvId);
+      return await _submitLocal(jobId: jobId, cvId: cvId);
     } else {
-      await _submitToServer(jobId: jobId, cvId: cvId);
+      return await _submitToServer(jobId: jobId, cvId: cvId);
     }
   }
 
@@ -70,7 +73,7 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
   List<JobApplication> get allApplications => state;
 
   // -----------------------------
-  // Mock / Local helpers (no toJson needed)
+  // Mock / Local helpers
   // -----------------------------
   Future<void> _loadFromLocal() async {
     try {
@@ -107,7 +110,8 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
     }
   }
 
-  Future<void> _submitLocal({
+  /// ✅ Return JobApplication
+  Future<JobApplication> _submitLocal({
     required String jobId,
     required String cvId,
   }) async {
@@ -117,7 +121,6 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
       throw Exception('Job not found');
     }
 
-    // Simulate a small delay
     await Future.delayed(const Duration(milliseconds: 500));
 
     final app = JobApplication(
@@ -129,15 +132,29 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
       location: job.location,
       salary: job.salary,
       highlights: job.highlights,
+      cvTitle: null,
     );
 
     state = [...state, app];
     debugPrint('✅ [JobApplication] Stored locally: ${app.id} (${app.title})');
 
     await _persistToLocal();
+
+    // 🔔 Notification
+    ref.read(notificationProvider.notifier).addNotification(
+      AppNotification(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: "Application Submitted",
+        body: "You applied for ${app.title} at ${app.company}",
+        timestamp: DateTime.now(),
+        type: NotificationType.jobApplication,
+        jobId: app.id,
+      ),
+    );
+
+    return app;
   }
 
-  // Serialize to a Map<String, dynamic> for local storage
   Map<String, dynamic> _appToLocalJson(JobApplication a) => {
     'id': a.id,
     'title': a.title,
@@ -145,18 +162,18 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
     'status': a.status,
     'appliedDate': a.appliedDate.toIso8601String(),
     'location': a.location,
-    'salary': a.salary, // numeric
+    'salary': a.salary,
     'highlights': a.highlights,
   };
 
-  // Deserialize from local JSON to a JobApplication
   JobApplication _appFromLocalJson(Map<String, dynamic> m) {
     return JobApplication(
       id: (m['id'] ?? '').toString(),
       title: (m['title'] ?? '') as String,
       company: (m['company'] ?? '') as String,
       status: (m['status'] ?? 'Applied') as String,
-      appliedDate: DateTime.tryParse(m['appliedDate'] as String? ?? '') ?? DateTime.now(),
+      appliedDate:
+      DateTime.tryParse(m['appliedDate'] as String? ?? '') ?? DateTime.now(),
       location: (m['location'] ?? '') as String,
       salary: (m['salary'] is num)
           ? (m['salary'] as num).toDouble()
@@ -168,7 +185,7 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
   }
 
   // -----------------------------
-  // Server mode helpers
+  // Server mode
   // -----------------------------
   Future<void> _fetchFromServer() async {
     final token = await LocalStorage.getToken();
@@ -206,7 +223,8 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
     }
   }
 
-  Future<void> _submitToServer({
+  /// ✅ Return JobApplication
+  Future<JobApplication> _submitToServer({
     required String jobId,
     required String cvId,
   }) async {
@@ -236,6 +254,20 @@ class JobApplicationNotifier extends StateNotifier<List<JobApplication>> {
         final newApp = JobApplication.fromJson(data['application']);
         state = [...state, newApp];
         debugPrint('✅ [JobApplication] Application submitted via API');
+
+        // 🔔 Notification
+        ref.read(notificationProvider.notifier).addNotification(
+          AppNotification(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            title: "Application Submitted",
+            body: "You applied for ${newApp.title} at ${newApp.company}",
+            timestamp: DateTime.now(),
+            type: NotificationType.jobApplication,
+            jobId: newApp.id,
+          ),
+        );
+
+        return newApp;
       } else {
         debugPrint('❌ [JobApplication] Apply failed: ${response.statusCode}');
         debugPrint('Response: ${response.body}');

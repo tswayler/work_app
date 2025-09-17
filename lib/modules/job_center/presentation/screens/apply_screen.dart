@@ -23,7 +23,7 @@ class ApplyScreen extends ConsumerStatefulWidget {
 }
 
 class _ApplyScreenState extends ConsumerState<ApplyScreen> {
-  String? _selectedCvId;   // store ID, not title
+  String? _selectedCvId; // store ID, not title
   bool _isSubmitting = false;
 
   Future<void> _submitApplication(job) async {
@@ -44,11 +44,14 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => Center(
-        child: Lottie.asset('assets/loaders/loader_1.json', width: 180, height: 180),
+        child: Lottie.asset('assets/loaders/loader_1.json',
+            width: 180, height: 180),
       ),
     );
 
     try {
+      // ✅ Now returns a JobApplication
+      final application =
       await ref.read(jobApplicationProvider.notifier).submitApplication(
         jobId: job.id,
         cvId: _selectedCvId!,
@@ -63,9 +66,9 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
         autoCloseDuration: const Duration(seconds: 3),
       );
 
-      // Navigate to receipt (named route expects extra: Job)
+      // ✅ Navigate to receipt with JobApplication
       if (mounted) {
-        context.pushNamed('job-receipt', extra: job);
+        context.pushNamed('job-receipt', extra: application);
       }
     } catch (e) {
       if (mounted) Navigator.of(context).pop(); // close loader if error
@@ -90,17 +93,23 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
       builder: (_) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          left: 16, right: 16, top: 24,
+          left: 16,
+          right: 16,
+          top: 24,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('No CV Found',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            Text(
+              'No CV Found',
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            Text(
+            const Text(
               'You need to upload a CV to apply for jobs. Tap below to go to the upload screen.',
               textAlign: TextAlign.center,
             ),
@@ -129,7 +138,9 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
     final job = ref.watch(jobByIdProvider(widget.jobId));
     final cvsAsync = ref.watch(cvProvider);
     final authState = ref.watch(authStateProvider);
-    final isApplied = ref.watch(jobApplicationProvider).any((a) => a.id == widget.jobId);
+    final isApplied = ref
+        .watch(jobApplicationProvider)
+        .any((a) => a.id == widget.jobId);
 
     return Scaffold(
       appBar: AppBar(title: Text(job?.title ?? 'Apply')),
@@ -157,8 +168,12 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
 
                   // Auth status
                   outlinedListTile(
-                    icon: authState == AuthStatus.authenticated ? Icons.verified_user : Icons.warning,
-                    color: authState == AuthStatus.authenticated ? Colors.green : Colors.red,
+                    icon: authState == AuthStatus.authenticated
+                        ? Icons.verified_user
+                        : Icons.warning,
+                    color: authState == AuthStatus.authenticated
+                        ? Colors.green
+                        : Colors.red,
                     title: 'Profile Authentication',
                     subtitle: authState == AuthStatus.authenticated
                         ? 'You are logged in'
@@ -171,20 +186,31 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
 
                   // CV selection
                   cvsAsync.when(
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, _) => Text('Error loading CVs: $err'),
+                    loading: () =>
+                    const Center(child: CircularProgressIndicator()),
+                    error: (err, _) =>
+                        Text('Error loading CVs: $err'),
                     data: (cvs) {
                       final hasCvs = cvs.isNotEmpty;
                       return Column(
                         children: [
                           outlinedListTile(
-                            icon: _selectedCvId != null ? Icons.description : Icons.upload_file,
-                            color: _selectedCvId != null ? Colors.green : Colors.red,
+                            icon: _selectedCvId != null
+                                ? Icons.description
+                                : Icons.upload_file,
+                            color: _selectedCvId != null
+                                ? Colors.green
+                                : Colors.red,
                             title: 'CV Selection',
                             subtitle: _selectedCvId != null
-                                ? (cvs.firstWhere((c) => c.id.toString() == _selectedCvId).title)
+                                ? (cvs.firstWhere((c) =>
+                            c.id.toString() ==
+                                _selectedCvId)
+                                .title)
                                 : 'Please select or upload a CV',
-                            onTap: hasCvs ? null : _showCvUploadBottomSheet,
+                            onTap: hasCvs
+                                ? null
+                                : _showCvUploadBottomSheet,
                           ),
                           const SizedBox(height: 12),
                           if (hasCvs)
@@ -192,7 +218,9 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
                               value: _selectedCvId,
                               decoration: InputDecoration(
                                 labelText: 'Select CV',
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                border: OutlineInputBorder(
+                                    borderRadius:
+                                    BorderRadius.circular(8)),
                               ),
                               items: cvs.map((cv) {
                                 return DropdownMenuItem<String>(
@@ -200,7 +228,8 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen> {
                                   child: Text(cv.title),
                                 );
                               }).toList(),
-                              onChanged: (val) => setState(() => _selectedCvId = val),
+                              onChanged: (val) =>
+                                  setState(() => _selectedCvId = val),
                             ),
                         ],
                       );

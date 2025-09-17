@@ -24,7 +24,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
 
   final List<_ModuleInfo> topModules = const [
     _ModuleInfo(
-      imagePath: 'assets/images/logo_job_centre3.png',
+      imagePath: 'assets/images/logo_job_centre1.png',
       title: 'Job Center',
       moduleKey: 'job_center',
       color: Color(0xFF4CAF50), // Green
@@ -183,7 +183,7 @@ class _ModuleSelectorScreenState extends State<ModuleSelectorScreen>
                       builder: (_) => AlertDialog(
                         title: const Text("About this Screen"),
                         content: const Text(
-                          "Select one of the available modules to begin using the system. Each module provides specific functionality tailored to your needs.",
+                          "Select one of the available YEA Portals to begin using the system. Each channel provides a specific functionality tailored to your needs.",
                         ),
                         actions: [
                           TextButton(
