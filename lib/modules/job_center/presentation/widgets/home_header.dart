@@ -6,7 +6,8 @@ import 'package:badges/badges.dart' as badges;
 
 import 'package:work_app/modules/job_center/presentation/widgets/job_center_leave_or_logout_sheet.dart';
 import '../../auth/auth_state_notifier.dart';
-import '../../providers/notification_provider.dart'; // ✅ your provider
+import '../../providers/notification_provider.dart';
+import '../../providers/jc_support_provider.dart'; // ✅ support provider
 
 class JobCenterHeader extends ConsumerWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
@@ -20,9 +21,18 @@ class JobCenterHeader extends ConsumerWidget {
         ? Colors.white.withOpacity(0.10)
         : Colors.black.withOpacity(0.08);
 
-    // ✅ Read notifications
+    // ✅ App notifications
     final notifications = ref.watch(notificationProvider);
-    final unreadCount = notifications.where((n) => !n.isRead).length;
+    final unreadApp = notifications.where((n) => !n.isRead).length;
+
+    // ✅ Support unread
+    final unreadSupport = ref.watch(jcUnreadCountProvider);
+
+    // ✅ Combined count
+    final unreadCount = unreadApp + unreadSupport;
+
+    // ✅ Display string (max "9+")
+    final badgeText = unreadCount > 9 ? '9+' : '$unreadCount';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -69,7 +79,7 @@ class JobCenterHeader extends ConsumerWidget {
             ),
           ),
 
-          // 🔔 Notifications with Badge
+          // 🔔 Notifications + Support combined with Badge
           InkWell(
             borderRadius: BorderRadius.circular(100),
             onTap: () => context.push('/jc/notifications'),
@@ -84,7 +94,7 @@ class JobCenterHeader extends ConsumerWidget {
               child: badges.Badge(
                 showBadge: unreadCount > 0,
                 badgeContent: Text(
-                  '$unreadCount',
+                  badgeText,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 10,

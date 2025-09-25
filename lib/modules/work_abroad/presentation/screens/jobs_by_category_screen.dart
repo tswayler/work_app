@@ -1,3 +1,5 @@
+// lib/modules/work_abroad/presentation/screens/jobs_by_category_screen.dart
+
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +21,7 @@ class JobsByCategoryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // ✅ Now returns List<WorkAbroadJobModel>, not AsyncValue
+    // ✅ jobsByCategoryProvider returns List<WorkAbroadJobModel>
     final jobs = ref.watch(jobsByCategoryProvider(categoryId));
 
     final theme = Theme.of(context);
@@ -44,12 +46,12 @@ class JobsByCategoryScreen extends ConsumerWidget {
                 itemBuilder: (context, index) {
                   final job = jobs[index];
                   return JobCard(
-                    jobId: job.id.toString(),
+                    jobId: job.id, // ✅ int not String
                     jobTitle: job.title,
                     companyName: job.companyName,
                     location: [
                       job.country,
-                      if ((job.region ?? '').isNotEmpty) job.region!
+                      if ((job.region ?? '').isNotEmpty) job.region!,
                     ].where((s) => s.trim().isNotEmpty).join(', '),
                     salary: job.salary ?? 'Salary not specified',
                     category: job.categoryName ?? job.categoryId.toString(),
@@ -58,12 +60,9 @@ class JobsByCategoryScreen extends ConsumerWidget {
                     datePosted: job.postedDate,
                     expirationDate: job.expirationDate,
                     logoUrl: job.logoUrl ?? '',
-                    isSaved: false,
                     isLoading: false,
-                    onSave: () {
-                      // hook up if you add saved state later
-                    },
-                    onTap: () => context.push('/work-abroad/job/${job.id}'),
+                    onTap: () =>
+                        context.push('/work-abroad/job/${job.id}', extra: job),
                   );
                 },
               ),
@@ -124,12 +123,12 @@ class JobsByCategoryScreen extends ConsumerWidget {
                       category,
                       maxLines: 1,
                       minFontSize: 18,
-                      maxFontSize: 28, // ⬅️ smaller cap so it stays one line
+                      maxFontSize: 28,
                       overflow: TextOverflow.ellipsis,
                       style: tt.headlineLarge?.copyWith(
                         color: fgColor,
                         fontWeight: FontWeight.w800,
-                        fontSize: 28, // matches the cap
+                        fontSize: 28,
                       ),
                     ),
                   ),

@@ -1,3 +1,5 @@
+// lib/modules/work_abroad/presentation/screens/jobs_by_continent_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +20,7 @@ class JobsByContinentScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Now returns a List<WorkAbroadJobModel>, not AsyncValue
+    // ✅ jobsByContinentProvider already returns a List<WorkAbroadJobModel>
     final jobs = ref.watch(jobsByContinentProvider(continentId));
 
     final theme = Theme.of(context);
@@ -27,7 +29,6 @@ class JobsByContinentScreen extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      // Light mode will be pure white if you applied our theme update
       backgroundColor: theme.scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
@@ -43,13 +44,14 @@ class JobsByContinentScreen extends ConsumerWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final job = jobs[index];
+
                   return JobCard(
-                    jobId: job.id.toString(),
+                    jobId: job.id, // ✅ int not String
                     jobTitle: job.title,
                     companyName: job.companyName,
                     location: [
                       job.country,
-                      if ((job.region ?? '').isNotEmpty) job.region!
+                      if ((job.region ?? '').isNotEmpty) job.region!,
                     ].where((s) => s.trim().isNotEmpty).join(', '),
                     salary: job.salary ?? 'Salary not specified',
                     category: job.categoryName ?? job.categoryId.toString(),
@@ -58,12 +60,9 @@ class JobsByContinentScreen extends ConsumerWidget {
                     datePosted: job.postedDate,
                     expirationDate: job.expirationDate,
                     logoUrl: job.logoUrl ?? '',
-                    isSaved: false,
                     isLoading: false,
-                    onSave: () {
-                      // TODO: integrate with saved state if needed
-                    },
-                    onTap: () => context.push('/work-abroad/job/${job.id}'),
+                    onTap: () =>
+                        context.push('/work-abroad/job/${job.id}', extra: job),
                   );
                 },
               ),
@@ -80,12 +79,11 @@ class JobsByContinentScreen extends ConsumerWidget {
       ColorScheme cs,
       bool isDark,
       ) {
-    // Use a richer/darker blend in dark mode, brand gradient in light mode
     final gradient = isDark
         ? LinearGradient(
       colors: [
-        const Color(0xFF0D2A52), // deep navy for dark headers
-        cs.surface,               // blend into dark surface
+        const Color(0xFF0D2A52), // deep navy
+        cs.surface,
       ],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -140,7 +138,6 @@ class JobsByContinentScreen extends ConsumerWidget {
                     child: Lottie.asset(
                       'assets/animations/globe1.json',
                       height: 170,
-                      // let the animation sit on the gradient; no color override
                     ),
                   ),
                 ),

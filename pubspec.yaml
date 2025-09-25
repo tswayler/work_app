@@ -119,6 +119,9 @@ dependencies:
   flutter_easy_faq: ^1.0.1
   badges: ^3.1.2
   drop_down_search_field: ^1.2.2
+  easy_stepper: ^0.8.5+1
+
+
 
 
 

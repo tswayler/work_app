@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_transitions/go_transitions.dart'; // ✅ NEW
+import 'package:go_transitions/go_transitions.dart';
 
 import '../../core/theme/app_theme_type.dart';
+import '../../modules/job_center/auth/auth_provider.dart';
 import '../../modules/job_center/models/job_application.dart';
 import 'route_wrappers.dart';
 
@@ -12,7 +13,8 @@ import '../../modules/job_center/notification/notification_screen.dart';
 import '../../modules/job_center/presentation/screens/job_center_login_screen.dart';
 import '../../modules/job_center/presentation/screens/home_screen.dart' as jobcenter;
 import '../../modules/job_center/presentation/screens/job_category_screen.dart';
-import '../../modules/job_center/presentation/screens/pdf_viewer_screen.dart' as jobcenter_pdf;
+import '../../modules/job_center/presentation/screens/pdf_viewer_screen.dart'
+as jobcenter_pdf;
 import '../../modules/job_center/presentation/screens/profile_set_up_screen.dart';
 import '../../modules/job_center/presentation/screens/apply_screen.dart';
 import '../../modules/job_center/presentation/screens/job_receipt_screen.dart';
@@ -28,21 +30,22 @@ import '../../modules/job_center/providers/job_provider.dart' show jobByIdProvid
 // Job Center profile sub-screens
 import '../../modules/job_center/profile_screens/about_me_screen.dart';
 import '../../modules/job_center/profile_screens/cv_upload_screen.dart';
-import '../../modules/job_center/profile_screens/helpful_support_screen.dart';
+import '../../modules/job_center/profile_screens/jc_issue_report_screen.dart';
 import '../../modules/job_center/profile_screens/job_application_screen.dart';
 import '../../modules/job_center/profile_screens/privacy_policy_screen.dart';
 import '../../modules/job_center/profile_screens/saved_jobs_screen.dart';
 import '../../modules/job_center/profile_screens/settings_screen.dart';
 
+// Job Center support
+import '../../modules/job_center/presentation/screens/jc_issue_chat_screen.dart';
+
 // User provider
 import '../../modules/job_center/providers/user_provider.dart';
 
-/// Keep track of the previously visited **tab** index so we can choose a slide direction.
+/// Track previous tab index for slide animation
 int _lastTabIndex = 0;
 
-/// Small helper that returns a pageBuilder which slides **left** when moving forward,
-/// and **right** when moving backward between the 3 main tabs.
-/// Uses go_transitions' fluent API and returns a Page via its builder(context, state).
+/// Sliding page transition builder
 GoRouterPageBuilder _slidingTabPageBuilder({
   required int tabIndex,
   required Widget Function(BuildContext ctx) buildChild,
@@ -51,13 +54,10 @@ GoRouterPageBuilder _slidingTabPageBuilder({
     final forward = tabIndex > _lastTabIndex;
     _lastTabIndex = tabIndex;
 
-    // Choose the direction (you can tweak ".withFade" if you want only slide).
-    final transition = (forward
-        ? GoTransitions.slide.toLeft
-        : GoTransitions.slide.toRight)
-        .withFade;
+    final transition =
+        (forward ? GoTransitions.slide.toLeft : GoTransitions.slide.toRight)
+            .withFade;
 
-    // Build a GoRouterPageBuilder from the transition, then INVOKE it to get a Page.
     final builder = transition.build(
       builder: (_, __) => wrapWithModuleTheme(
         context,
@@ -84,16 +84,13 @@ List<RouteBase> jobCenterRoutes(
         BottomTabNavigation(child: child),
       ),
       routes: [
-        // /jc/home  (tab index 0)
         GoRoute(
           path: '/jc/home',
-          // Use pageBuilder (NOT builder) so we can return a Page with transition
           pageBuilder: _slidingTabPageBuilder(
             tabIndex: 0,
             buildChild: (_) => const jobcenter.HomeScreen(),
           ),
         ),
-        // /jc/jobs  (tab index 1)
         GoRoute(
           path: '/jc/jobs',
           pageBuilder: _slidingTabPageBuilder(
@@ -101,15 +98,24 @@ List<RouteBase> jobCenterRoutes(
             buildChild: (_) => const JobRecommendationScreen(),
           ),
         ),
-        // /jc/profile  (tab index 2)
         GoRoute(
           path: '/jc/profile',
           pageBuilder: (context, state) {
-            final auth = ref.read(authStateProvider);
+            final authState = ref.read(jobCenterAuthProvider);
+
             return _slidingTabPageBuilder(
               tabIndex: 2,
-              buildChild: (_) =>
-              auth == AuthStatus.guest ? const GuestProfileScreen() : const UserProfileScreen(),
+              buildChild: (_) {
+                if (!authState.hydrated) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (!authState.isAuthenticated || authState.user == null) {
+                  return const GuestProfileScreen();
+                }
+                return const UserProfileScreen();
+              },
             )(context, state);
           },
         ),
@@ -260,9 +266,8 @@ List<RouteBase> jobCenterRoutes(
           loading: () => const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, _) => Scaffold(
-            body: Center(child: Text('Error loading user: $err')),
-          ),
+          error: (err, _) =>
+              Scaffold(body: Center(child: Text('Error loading user: $err'))),
         );
       },
     ),
@@ -298,13 +303,27 @@ List<RouteBase> jobCenterRoutes(
         const PrivacyPolicyScreen(),
       ),
     ),
+
+    // ─────────────── Job Center Support ───────────────
     GoRoute(
       path: '/jobcenter/help-support',
       builder: (context, state) => wrapWithModuleTheme(
         context,
         AppThemeType.jobCenter,
-        const HelpSupportScreen(),
+        const JCIssueReportScreen(),
       ),
+    ),
+    GoRoute(
+      path: '/jobcenter/support/chat',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>;
+        final sessionId = extra['sessionId'] as String;
+        return wrapWithModuleTheme(
+          context,
+          AppThemeType.jobCenter,
+          JCIssueChatScreen(sessionId: sessionId),
+        );
+      },
     ),
   ];
 }

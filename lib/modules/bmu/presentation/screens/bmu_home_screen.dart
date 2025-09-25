@@ -4,8 +4,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_advanced_drawer/flutter_advanced_drawer.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:go_router/go_router.dart';
+import 'package:badges/badges.dart' as badges;
 
 import '../../pdf/shortlist_letter.dart';
+import '../../providers/bmu_notification_provider.dart';
+import '../../providers/bmu_support_provider.dart';
 import '../widgets/profile_drawer.dart';
 import '../widgets/timesheet_modal.dart';
 import '../widgets/bmu_icon_button.dart';
@@ -67,9 +70,20 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme       = Theme.of(context);
+    final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final textTheme   = theme.textTheme;
+    final textTheme = theme.textTheme;
+
+    // ✅ Watch unread notifications
+    final notifications = ref.watch(bmuNotificationProvider);
+    final unreadCount = notifications.where((n) => !n.isRead).length;
+
+    // ✅ Watch active support sessions
+    final supportSessions = ref.watch(supportSessionProvider);
+    final hasActiveSupport = supportSessions.any((s) => s.isActive);
+
+    // ✅ Combine badge counts
+    final totalBadgeCount = unreadCount + (hasActiveSupport ? 1 : 0);
 
     return AdvancedDrawer(
       backdropColor: colorScheme.surface,
@@ -96,7 +110,10 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
                 children: [
                   Container(color: colorScheme.primary),
                   Positioned.fill(
-                    child: Image.asset('assets/fullcard_bg1.png', fit: BoxFit.cover),
+                    child: Image.asset(
+                      'assets/fullcard_bg1.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                   Center(
                     child: Image.asset(
@@ -114,7 +131,8 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
                         // Open drawer
                         BMUIconButton(
                           icon: LucideIcons.galleryHorizontalEnd,
-                          onPressed: () => _advancedDrawerController.showDrawer(),
+                          onPressed: () =>
+                              _advancedDrawerController.showDrawer(),
                         ),
                         const SizedBox(width: 16),
                         // Modules (SweetSheet: Leave or Logout)
@@ -125,7 +143,9 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
                               context,
                               onLeave: () => context.go('/modules'),
                               onLogout: () async {
-                                await ref.read(bmuAuthProvider.notifier).logout();
+                                await ref
+                                    .read(bmuAuthProvider.notifier)
+                                    .logout();
                                 if (mounted) context.go('/modules');
                               },
                             );
@@ -137,11 +157,28 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
                   Positioned(
                     top: 40,
                     right: 20,
-                    child: BMUIconButton(
-                      icon: LucideIcons.bell,
-                      onPressed: () => context.push('/bmu/notifications'),
+                    child: badges.Badge(
+                      position: badges.BadgePosition.topEnd(top: -8, end: -8),
+                      showBadge: totalBadgeCount > 0,
+                      badgeStyle: const badges.BadgeStyle( // ✅ make badge black
+                        badgeColor: Colors.black54,
+                        padding: EdgeInsets.all(6),
+                      ),
+                      badgeContent: Text(
+                        totalBadgeCount.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      child: BMUIconButton(
+                        icon: LucideIcons.bell,
+                        onPressed: () => context.push('/bmu/notifications'),
+                      ),
                     ),
                   ),
+
                 ],
               ),
             ),
@@ -157,8 +194,8 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
                   children: [
                     AutoSizeText(
                       'Quick Actions',
-                      style:
-                      textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
+                      style: textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       maxLines: 1,
                     ),
                     const SizedBox(height: 16),
@@ -170,10 +207,8 @@ class _BMUHomeScreenState extends ConsumerState<BMUHomeScreen> {
                         return QuickActionCard(
                           icon: item['icon'] as IconData,
                           text: item['text'] as String,
-                          onTap: () => _handleQuickActionTap(
-                            context,
-                            item['text'] as String,
-                          ),
+                          onTap: () =>
+                              _handleQuickActionTap(context, item['text'] as String),
                         );
                       }),
                     ),

@@ -1,16 +1,17 @@
-import 'dart:async'; // ⬅️ Timers for grace window
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:uuid/uuid.dart'; // ✅ for unique IDs
 import '../models/applied_job.dart';
 import '../models/user_model.dart';
-import '../models/work_abroad_job_model.dart'; // keep: used by applyForJob(..)
+import '../models/work_abroad_job_model.dart';
+import '../models/work_abroad_notifications.dart';
+import 'work_abroad_notifications_provider.dart'; // ✅ provider
 
 /// Storage key per-user
 String _keyForUser(int userId) => 'wa_applied_jobs_$userId';
 
-/// Resolve current WA userId from SharedPreferences (`wa_user`)
 Future<int?> _currentUserId() async {
   final prefs = await SharedPreferences.getInstance();
   final raw = prefs.getString('wa_user');
@@ -18,13 +19,12 @@ Future<int?> _currentUserId() async {
   try {
     final map = jsonDecode(raw) as Map<String, dynamic>;
     final user = UserModel.fromJson(map);
-    return user.id; // nullable in UserModel, so this can be null
+    return user.id;
   } catch (_) {
     return null;
   }
 }
 
-/// Read list for a user
 Future<List<AppliedJob>> _loadForUser(int userId) async {
   final prefs = await SharedPreferences.getInstance();
   final raw = prefs.getString(_keyForUser(userId));
@@ -32,18 +32,18 @@ Future<List<AppliedJob>> _loadForUser(int userId) async {
   return AppliedJob.listFromJsonString(raw);
 }
 
-/// Save list for a user
 Future<void> _saveForUser(int userId, List<AppliedJob> items) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(_keyForUser(userId), AppliedJob.listToJsonString(items));
 }
 
 class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
-  AppliedJobsNotifier() : super(const AsyncValue.loading()) {
+  final Ref ref;
+
+  AppliedJobsNotifier(this.ref) : super(const AsyncValue.loading()) {
     fetchAppliedJobs();
   }
 
-  /// Keep track of active finalize timers per application id
   final Map<int, Timer> _withdrawTimers = {};
 
   @override
@@ -55,8 +55,6 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     super.dispose();
   }
 
-  /// Load from local storage per current user.
-  /// Also: finalize any expired pending withdrawals, and re-schedule timers.
   Future<void> fetchAppliedJobs() async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
@@ -66,22 +64,34 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
       final items = await _loadForUser(userId);
 
       final now = DateTime.now();
-      final toRemoveIds = <int>[];
+      final toRemove = <AppliedJob>[];
       for (final a in items) {
         final until = a.withdrawPendingUntil;
         if (until != null) {
           if (until.isBefore(now)) {
-            // already expired -> remove now
-            toRemoveIds.add(a.id);
+            toRemove.add(a);
           } else {
-            // still pending -> (re)schedule finalization
             _scheduleFinalizeTimer(userId, a.id, until);
           }
         }
       }
 
-      if (toRemoveIds.isNotEmpty) {
-        final updated = items.where((a) => !toRemoveIds.contains(a.id)).toList();
+      if (toRemove.isNotEmpty) {
+        for (final a in toRemove) {
+          final notification = WorkAbroadNotification(
+            title: "Application Withdrawn",
+            body:
+            "Your application for ${a.jobTitle} at ${a.companyName} has been withdrawn.",
+            type: WorkAbroadNotificationType.jobApplication,
+            metadata: {
+              "jobId": a.jobId.toString(),
+            },
+          );
+          ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
+        }
+        final updated = items
+            .where((a) => !toRemove.map((x) => x.id).contains(a.id))
+            .toList();
         await _saveForUser(userId, updated);
         return updated;
       }
@@ -90,7 +100,6 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     });
   }
 
-  /// Convenience: check if a job is already applied (uses in-memory state if available)
   Future<bool> hasApplied(int jobId) async {
     final userId = await _currentUserId();
     if (userId == null) return false;
@@ -98,13 +107,11 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     return current.any((a) => a.jobId == jobId);
   }
 
-  /// Apply using a full model (kept for existing callers)
   Future<void> applyForJob(WorkAbroadJobModel job) async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
     final current = state.value ?? await _loadForUser(userId);
-
     if (current.any((a) => a.jobId == job.id)) return;
 
     final nextId = current.isEmpty
@@ -125,9 +132,19 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     final updated = [...current, newItem];
     await _saveForUser(userId, updated);
     state = AsyncValue.data(updated);
+
+    // ✅ Notification
+    final notification = WorkAbroadNotification(
+      title: "Application Submitted",
+      body: "You applied for ${job.title} at ${job.companyName}.",
+      type: WorkAbroadNotificationType.jobApplication,
+      metadata: {
+        "jobId": job.id.toString(),
+      },
+    );
+    ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
   }
 
-  /// Apply when you only have id + basic strings (ideal for your dialog)
   Future<void> applyForJobById({
     required int jobId,
     required String jobTitle,
@@ -138,7 +155,6 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     if (userId == null) return;
 
     final current = state.value ?? await _loadForUser(userId);
-
     if (current.any((a) => a.jobId == jobId)) return;
 
     final nextId = current.isEmpty
@@ -159,9 +175,19 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     final updated = [...current, newItem];
     await _saveForUser(userId, updated);
     state = AsyncValue.data(updated);
+
+    // ✅ Notification
+    final notification = WorkAbroadNotification(
+      title: "Application Submitted",
+      body: "You applied for $jobTitle at $companyName.",
+      type: WorkAbroadNotificationType.jobApplication,
+      metadata: {
+        "jobId": jobId.toString(),
+      },
+    );
+    ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
   }
 
-  /// Start a grace window: mark as pending withdrawal, save, and schedule finalization.
   Future<void> requestWithdrawalWithGracePeriod(
       int applicationId, {
         Duration grace = const Duration(minutes: 2),
@@ -174,22 +200,27 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     if (idx == -1) return;
 
     final until = DateTime.now().add(grace);
-
-    // Update the item with withdrawPendingUntil (and optional status tweak if you want)
-    final updatedItem = current[idx].copyWith(
-      withdrawPendingUntil: until,
-      // status: 'under review', // optionally adjust the label
-    );
-
+    final updatedItem = current[idx].copyWith(withdrawPendingUntil: until);
     final updated = [...current]..[idx] = updatedItem;
 
     await _saveForUser(userId, updated);
     state = AsyncValue.data(updated);
 
+    final notification = WorkAbroadNotification(
+      title: "Withdrawal Requested",
+      body:
+      "Your application for ${updatedItem.jobTitle} at ${updatedItem.companyName} will be withdrawn in "
+          "${grace.inMinutes > 0 ? '${grace.inMinutes} minute${grace.inMinutes == 1 ? '' : 's'}' : '${grace.inSeconds}s'} unless you undo.",
+      type: WorkAbroadNotificationType.jobApplication,
+      metadata: {
+        "jobId": updatedItem.jobId.toString(),
+      },
+    );
+    ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
+
     _scheduleFinalizeTimer(userId, applicationId, until);
   }
 
-  /// Optional: allow user to undo within the grace window
   Future<void> undoPendingWithdrawal(int applicationId) async {
     final userId = await _currentUserId();
     if (userId == null) return;
@@ -198,28 +229,32 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     final idx = current.indexWhere((a) => a.id == applicationId);
     if (idx == -1) return;
 
-    // Cancel any scheduled timer
     _withdrawTimers[applicationId]?.cancel();
     _withdrawTimers.remove(applicationId);
 
-    final updatedItem = current[idx].copyWith(
-      withdrawPendingUntil: null,
-    );
-
+    final original = current[idx];
+    final updatedItem = original.copyWith(withdrawPendingUntil: null);
     final updated = [...current]..[idx] = updatedItem;
 
     await _saveForUser(userId, updated);
     state = AsyncValue.data(updated);
+
+    final notification = WorkAbroadNotification(
+      title: "Withdrawal Cancelled",
+      body: "Your application for ${original.jobTitle} at ${original.companyName} remains active.",
+      type: WorkAbroadNotificationType.jobApplication,
+      metadata: {
+        "jobId": original.jobId.toString(),
+      },
+    );
+    ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
   }
 
-  /// Internal: schedule final removal when grace expires
   void _scheduleFinalizeTimer(int userId, int applicationId, DateTime until) {
-    // Cancel existing timer for this id (if any)
     _withdrawTimers[applicationId]?.cancel();
 
     final remaining = until.difference(DateTime.now());
     if (remaining.isNegative) {
-      // If already past, finalize immediately
       _finalizeWithdrawal(userId, applicationId);
       return;
     }
@@ -229,40 +264,85 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
     });
   }
 
-  /// Internal: finalize (remove) an application
   Future<void> _finalizeWithdrawal(int userId, int applicationId) async {
-    // Guard against double-calls
     _withdrawTimers[applicationId]?.cancel();
     _withdrawTimers.remove(applicationId);
 
     final current = state.value ?? await _loadForUser(userId);
-    final updated = current.where((a) => a.id != applicationId).toList();
+    final toRemove = current.firstWhere(
+          (a) => a.id == applicationId,
+      orElse: () => current.isEmpty
+          ? AppliedJob(
+        id: applicationId,
+        userId: userId,
+        jobId: -1,
+        jobTitle: 'Unknown Job',
+        companyName: 'Unknown Company',
+        location: '',
+        appliedAt: DateTime.now(),
+        status: 'pending',
+      )
+          : current.first,
+    );
 
+    final updated = current.where((a) => a.id != applicationId).toList();
     await _saveForUser(userId, updated);
     state = AsyncValue.data(updated);
+
+    final notification = WorkAbroadNotification(
+      title: "Application Withdrawn",
+      body: "Your application for ${toRemove.jobTitle} at ${toRemove.companyName} has been withdrawn.",
+      type: WorkAbroadNotificationType.jobApplication,
+      metadata: {
+        "jobId": toRemove.jobId.toString(),
+      },
+    );
+    ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
   }
 
-  /// Immediate cancel (kept for tooling/tests or if you want a “Withdraw now” option)
   Future<void> cancelApplication(int applicationId) async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
-    // Also cancel any pending timer
     _withdrawTimers[applicationId]?.cancel();
     _withdrawTimers.remove(applicationId);
 
     final current = state.value ?? await _loadForUser(userId);
+    final toRemove = current.firstWhere(
+          (a) => a.id == applicationId,
+      orElse: () => current.isEmpty
+          ? AppliedJob(
+        id: applicationId,
+        userId: userId,
+        jobId: -1,
+        jobTitle: 'Unknown Job',
+        companyName: 'Unknown Company',
+        location: '',
+        appliedAt: DateTime.now(),
+        status: 'pending',
+      )
+          : current.first,
+    );
+
     final updated = current.where((a) => a.id != applicationId).toList();
     await _saveForUser(userId, updated);
     state = AsyncValue.data(updated);
+
+    final notification = WorkAbroadNotification(
+      title: "Application Withdrawn",
+      body: "Your application for ${toRemove.jobTitle} at ${toRemove.companyName} has been withdrawn.",
+      type: WorkAbroadNotificationType.jobApplication,
+      metadata: {
+        "jobId": toRemove.jobId.toString(),
+      },
+    );
+    ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
   }
 
-  /// Clear all for current user
   Future<void> clearAll() async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
-    // Cancel all timers
     for (final t in _withdrawTimers.values) {
       t.cancel();
     }
@@ -273,8 +353,7 @@ class AppliedJobsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
   }
 }
 
-/// Riverpod provider
 final appliedJobsProvider =
 StateNotifierProvider<AppliedJobsNotifier, AsyncValue<List<AppliedJob>>>(
-      (ref) => AppliedJobsNotifier(),
+      (ref) => AppliedJobsNotifier(ref),
 );

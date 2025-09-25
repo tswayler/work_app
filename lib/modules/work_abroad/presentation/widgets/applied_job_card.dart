@@ -1,7 +1,9 @@
+// lib/modules/work_abroad/presentation/widgets/applied_job_card.dart
+
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../theme/work_abroad_theme.dart'; // 👈 import your theme
+import '../../theme/work_abroad_theme.dart';
 
 class AppliedJobCard extends StatelessWidget {
   final String jobTitle;
@@ -31,7 +33,7 @@ class AppliedJobCard extends StatelessWidget {
     this.logoUrl,
   });
 
-  /// ✅ Formats the applied date
+  /// Format applied date
   String getRelativeDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
@@ -44,226 +46,190 @@ class AppliedJobCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final extras = Theme.of(context).extension<WorkAbroadExtraColors>();
+    final tt = Theme.of(context).textTheme;
     final applied = appliedDate ?? DateTime.now();
-
     final pillColors = _statusColors(context, status);
 
-    // 🔹 Choose gradient based on brightness
-    final gradientColors = Theme.of(context).brightness == Brightness.dark
-        ? [extras?.darkHeaderBlue ?? cs.surface, cs.surface]
-        : [extras?.lightHeaderBlend ?? cs.surface, cs.surface];
-
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 300),
-      opacity: isPendingWithdrawal ? 0.65 : 1.0,
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        elevation: 2,
-        shadowColor: cs.shadow.withOpacity(0.12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: cs.outlineVariant),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          border: Border.all(color: cs.outlineVariant.withOpacity(0.5)),
+          borderRadius: BorderRadius.circular(20),
         ),
-        clipBehavior: Clip.antiAlias,
         child: isLoading
             ? _buildShimmer(cs)
-            : InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 🔹 Gradient header
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: gradientColors,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+            : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header with logo + title + company
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: cs.surfaceContainerHighest,
+                    backgroundImage: logoUrl != null &&
+                        logoUrl!.isNotEmpty &&
+                        (logoUrl!.startsWith('http') ||
+                            logoUrl!.startsWith('https'))
+                        ? NetworkImage(logoUrl!)
+                        : null,
+                    child: (logoUrl == null || logoUrl!.isEmpty)
+                        ? Icon(Icons.work_outline,
+                        color: cs.primary, size: 28)
+                        : null,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: cs.primary.withOpacity(0.1),
-                      backgroundImage:
-                      logoUrl != null ? NetworkImage(logoUrl!) : null,
-                      child: logoUrl == null
-                          ? Icon(Icons.business, color: cs.primary)
-                          : null,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            jobTitle,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: cs.onSurface,
-                            ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          jobTitle,
+                          style: tt.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            companyName,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 🔹 Meta row
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Row(
-                  children: [
-                    Icon(Icons.location_on_outlined,
-                        size: 16, color: cs.onSurfaceVariant),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        location,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: cs.onSurfaceVariant,
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          companyName,
+                          style: tt.bodyMedium
+                              ?.copyWith(color: cs.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Applied ${getRelativeDate(applied)}',
+                          style: tt.bodySmall
+                              ?.copyWith(color: cs.onSurfaceVariant),
+                        ),
+                      ],
                     ),
-                    Text(
-                      "Applied: ${getRelativeDate(applied)}",
-                      style: textTheme.bodySmall?.copyWith(
-                        color: cs.onSurface.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
 
-              const SizedBox(height: 12),
+            const Divider(height: 1),
 
-              // 🔹 Status pill (softened)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+            // Meta chips row
+            Padding(
+              padding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _MetaChip(
+                      icon: Icons.place_outlined, label: location),
+                  _MetaChip(
+                    icon: Icons.label_important_outline,
+                    label: status,
+                    bg: pillColors.bg,
+                    fg: pillColors.fg,
+                  ),
+                ],
+              ),
+            ),
+
+            // Pending withdrawal note
+            if (isPendingWithdrawal) Padding(
+              padding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.timer_outlined,
+                      size: 16, color: cs.secondary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      pendingLabel ?? 'Withdrawing… (2 min grace)',
+                      style: tt.bodySmall?.copyWith(
+                        color: cs.secondary,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Footer with frosted glass effect
+            ClipRRect(
+              borderRadius:
+              const BorderRadius.vertical(bottom: Radius.circular(20)),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: pillColors.bg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    status,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: pillColors.fg,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-
-              // 🔹 Pending withdrawal note
-              if (isPendingWithdrawal) ...[
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  color: cs.surface.withOpacity(0.85),
+                  padding: const EdgeInsets.all(16),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Icon(Icons.timer_outlined,
-                          size: 16, color: cs.secondary),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          pendingLabel ?? 'Withdrawing… (2 min grace)',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: cs.secondary,
-                            fontStyle: FontStyle.italic,
+                      if (onWithdraw != null)
+                        TextButton(
+                          onPressed:
+                          isPendingWithdrawal ? null : onWithdraw,
+                          style: TextButton.styleFrom(
+                            foregroundColor: cs.error,
                           ),
+                          child: const Text("Withdraw"),
+                        ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: onTap,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: cs.primary,
+                          foregroundColor: cs.onPrimary,
+                          padding:
+                          const EdgeInsets.symmetric(horizontal: 20),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                        child: const Text(
+                          "View Details",
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 16),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-
-              const SizedBox(height: 16),
-
-              // 🔹 Frosted glass footer actions
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(16),
-                ),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    color: cs.surface.withOpacity(0.85),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (onWithdraw != null)
-                          TextButton(
-                            onPressed:
-                            isPendingWithdrawal ? null : onWithdraw,
-                            style: TextButton.styleFrom(
-                              foregroundColor: cs.error,
-                            ),
-                            child: const Text("Withdraw"),
-                          ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: onTap,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: cs.primaryContainer,
-                            foregroundColor: cs.onPrimaryContainer,
-                          ),
-                          child: const Text("View"),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// ✅ Shimmer skeleton while loading
-  Widget _buildShimmer(ColorScheme cs) {
-    return Shimmer.fromColors(
-      baseColor: cs.surfaceContainerHighest,
-      highlightColor: cs.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Container(height: 20, width: 160, color: cs.surface),
-            const SizedBox(height: 10),
-            Container(height: 14, width: 100, color: cs.surface),
-            const SizedBox(height: 10),
-            Container(height: 12, width: double.infinity, color: cs.surface),
-            const SizedBox(height: 20),
-            Container(height: 20, width: 90, color: cs.surface),
+            ),
           ],
         ),
       ),
     );
   }
 
-  /// ✅ Status → softened pill colors
+  Widget _buildShimmer(ColorScheme cs) {
+    return Shimmer.fromColors(
+      baseColor: cs.outlineVariant.withOpacity(0.3),
+      highlightColor: cs.outlineVariant.withOpacity(0.15),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Container(height: 20, width: 200, color: cs.surface),
+            const SizedBox(height: 12),
+            Container(height: 14, width: 120, color: cs.surface),
+            const SizedBox(height: 20),
+            Container(height: 100, width: double.infinity, color: cs.surface),
+            const SizedBox(height: 20),
+            Container(height: 40, width: 140, color: cs.surface),
+          ],
+        ),
+      ),
+    );
+  }
+
   static _PillColors _statusColors(BuildContext context, String status) {
     final cs = Theme.of(context).colorScheme;
     switch (status.toLowerCase()) {
@@ -282,7 +248,32 @@ class AppliedJobCard extends StatelessWidget {
   }
 }
 
-/// Helper class for pill bg/fg color pairing
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color? bg;
+  final Color? fg;
+
+  const _MetaChip({
+    required this.icon,
+    required this.label,
+    this.bg,
+    this.fg,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Chip(
+      avatar: Icon(icon, size: 16, color: fg ?? cs.primary),
+      label: Text(label, overflow: TextOverflow.ellipsis),
+      backgroundColor: bg ?? cs.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      labelStyle: TextStyle(color: fg ?? cs.onSurface),
+    );
+  }
+}
+
 class _PillColors {
   final Color bg;
   final Color fg;

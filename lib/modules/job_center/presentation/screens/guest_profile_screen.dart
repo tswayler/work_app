@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/auth_provider.dart';
+import '../../providers/auth_provider.dart'; // ✅ unified Job Center auth provider
+
 class GuestProfileScreen extends ConsumerWidget {
   const GuestProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 🔹 Transparent status bar for immersive look
+    // 🔹 Transparent status bar
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness:
@@ -23,6 +26,22 @@ class GuestProfileScreen extends ConsumerWidget {
           : Brightness.dark,
     ));
 
+    final authState = ref.watch(jobCenterAuthProvider);
+
+    // Case 1: Still hydrating
+    if (!authState.hydrated) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // Case 2: Already authenticated → redirect to profile
+    if (authState.isAuthenticated && authState.user != null) {
+      Future.microtask(() => context.go('/jc/profile'));
+      return const SizedBox.shrink();
+    }
+
+    // Case 3: Show guest screen
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
 
@@ -36,10 +55,10 @@ class GuestProfileScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  cs.primary, // strong teal
+                  cs.primary,
                   cs.primary.withOpacity(0.85),
                   cs.primary.withOpacity(0.65),
-                  cs.surface, // fades nicely into card background
+                  cs.surface,
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -53,7 +72,6 @@ class GuestProfileScreen extends ConsumerWidget {
             child: Column(
               children: [
                 const SizedBox(height: 32),
-                // Avatar
                 const CircleAvatar(
                   radius: 46,
                   backgroundColor: Colors.white24,
@@ -61,7 +79,6 @@ class GuestProfileScreen extends ConsumerWidget {
                       size: 92, color: Colors.white),
                 ),
                 const SizedBox(height: 12),
-                // Username
                 Text(
                   "Guest User",
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -78,7 +95,7 @@ class GuestProfileScreen extends ConsumerWidget {
                 ),
                 const Spacer(),
 
-                // Floating card with features
+                // Floating card
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(20, 28, 20, 30),
@@ -105,21 +122,16 @@ class GuestProfileScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _featureItem(
-                          LucideIcons.heart, "Save favorite jobs", theme),
-                      _featureItem(LucideIcons.send,
-                          "Apply directly from the app", theme),
-                      _featureItem(LucideIcons.chartBar,
-                          "Track your applications", theme),
-                      _featureItem(LucideIcons.userCog,
-                          "Manage your profile and CVs", theme),
-                      _featureItem(LucideIcons.sparkles,
-                          "Get personalized recommendations", theme),
+                      _featureItem(LucideIcons.heart, "Save favorite jobs", theme),
+                      _featureItem(LucideIcons.send, "Apply directly from the app", theme),
+                      _featureItem(LucideIcons.chartBar, "Track your applications", theme),
+                      _featureItem(LucideIcons.userCog, "Manage your profile and CVs", theme),
+                      _featureItem(LucideIcons.sparkles, "Get personalized recommendations", theme),
                       const SizedBox(height: 28),
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: () => context.push('/jobcenter/login'),
+                          onPressed: () => context.push('/job-center/login'),
                           style: FilledButton.styleFrom(
                             backgroundColor: cs.primary,
                             foregroundColor: cs.onPrimary,

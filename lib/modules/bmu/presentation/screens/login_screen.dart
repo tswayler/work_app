@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../providers/bmu_auth_provider.dart';
 import '../../models/bmu_user_model.dart';
 import '../../data/bmu_user_data.dart';
@@ -88,11 +89,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     setState(() => _isLoading = false);
 
     switch (result) {
-      case BmuLoginResult.successSkipOtp:
+      case BmuLoginResult.success:
+        if (!mounted) return;
         context.go('/bmu/home');
-        break;
-      case BmuLoginResult.successNeedsOtp:
-        context.go('/bmu/otp', extra: _foundUser);
         break;
       case BmuLoginResult.notFound:
         _toast("YEA ID not found.");
@@ -109,7 +108,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final authState = ref.watch(bmuAuthProvider);
 
+    // 🔹 Case 1: Still hydrating → show loader
+    if (!authState.hydrated) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // 🔹 Case 2: Already authenticated → redirect to home
+    if (authState.isAuthenticated && authState.user != null) {
+      Future.microtask(() => context.go('/bmu/home'));
+      return const SizedBox.shrink();
+    }
+
+    // 🔹 Case 3: Show login form
     return Scaffold(
       backgroundColor: cs.surface,
       body: SafeArea(
@@ -177,7 +191,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       child: _isLoading
                           ? CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation(cs.onPrimary),
+                        valueColor:
+                        AlwaysStoppedAnimation(cs.onPrimary),
                       )
                           : Text(isYeaIdSubmitted ? 'Log In' : 'Proceed'),
                     ),

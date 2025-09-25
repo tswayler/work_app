@@ -1,11 +1,11 @@
+// lib/modules/job_center/presentation/screens/user_profile_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-
-import '../../auth/auth_helper.dart';
+import '../../auth/auth_provider.dart';
 import '../../models/user_model.dart' as user_model;
 import '../../providers/user_provider.dart';
 
@@ -14,15 +14,35 @@ class UserProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 🔹 Transparent status bar
+    // Transparent status bar
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness:
-      Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+      Theme.of(context).brightness == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
       statusBarBrightness:
-      Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+      Theme.of(context).brightness == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
     ));
 
+    final authState = ref.watch(jobCenterAuthProvider);
+
+    // Case 1: Hydrating
+    if (!authState.hydrated) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // Case 2: Not authenticated → redirect
+    if (!authState.isAuthenticated || authState.user == null) {
+      Future.microtask(() => context.go('/jobcenter/login'));
+      return const SizedBox.shrink();
+    }
+
+    // Case 3: Authenticated → load profile
     final userAsync = ref.watch(userProvider);
 
     return Scaffold(
@@ -51,9 +71,8 @@ class _ProfileContent extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    // Build all top-level items we want to animate
     final items = <Widget>[
-      // Faux app bar row
+      // App bar row
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -137,7 +156,6 @@ class _ProfileContent extends StatelessWidget {
       FilledButton.tonal(
         onPressed: () async {
           await AuthHelper.handleLogout(context, ref);
-          context.go('/jc/home');
         },
         style: FilledButton.styleFrom(
           backgroundColor: Colors.red.withOpacity(0.08),
@@ -157,7 +175,7 @@ class _ProfileContent extends StatelessWidget {
 
     return Stack(
       children: [
-        // 🔹 Gradient header background
+        // Gradient header
         Positioned(
           top: 0,
           left: 0,
@@ -174,7 +192,7 @@ class _ProfileContent extends StatelessWidget {
           ),
         ),
 
-        // 🔹 Animated content
+        // Animated content
         SafeArea(
           child: AnimationLimiter(
             child: ListView.builder(
@@ -216,8 +234,9 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+
     final hasAvatar =
-        user.avatar.isNotEmpty && Uri.tryParse(user.avatar)?.hasAbsolutePath == true;
+        user.avatar.isNotEmpty && Uri.tryParse(user.avatar)?.isAbsolute == true;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -243,10 +262,16 @@ class _ProfileCard extends StatelessWidget {
                   CircleAvatar(
                     radius: 30,
                     backgroundColor: cs.surfaceContainerHighest,
-                    backgroundImage: hasAvatar ? NetworkImage(user.avatar) : null,
+                    backgroundImage:
+                    hasAvatar ? NetworkImage(user.avatar) : null,
+                    // 👇 Add fallback
                     child: !hasAvatar
-                        ? Icon(LucideIcons.user, size: 30, color: cs.onSurfaceVariant)
+                        ? Icon(LucideIcons.user,
+                        size: 30, color: cs.onSurfaceVariant)
                         : null,
+                    onBackgroundImageError: (_, __) {
+                      // If the network image fails, nothing breaks
+                    },
                   ),
                   Positioned(
                     right: 0,
@@ -261,7 +286,8 @@ class _ProfileCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: cs.surface, width: 2),
                         ),
-                        child: Icon(LucideIcons.camera, size: 14, color: cs.onPrimary),
+                        child: Icon(LucideIcons.camera,
+                            size: 14, color: cs.onPrimary),
                       ),
                     ),
                   ),
@@ -278,7 +304,9 @@ class _ProfileCard extends StatelessWidget {
                           color: cs.onSurface,
                         )),
                     const SizedBox(height: 2),
-                    Text(user.email, style: text.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                    Text(user.email,
+                        style: text.bodySmall
+                            ?.copyWith(color: cs.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -309,6 +337,7 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
+
 class _SectionCard extends StatelessWidget {
   final String title;
   final List<Widget> children;
@@ -333,7 +362,8 @@ class _SectionCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(14)),
             ),
             child: Text(
               title,
@@ -344,7 +374,7 @@ class _SectionCard extends StatelessWidget {
             ),
           ),
 
-          // Animate child tiles inside this section
+          // Animate tiles
           AnimationLimiter(
             child: Column(
               children: List.generate(children.length, (index) {
@@ -353,9 +383,7 @@ class _SectionCard extends StatelessWidget {
                   duration: const Duration(milliseconds: 350),
                   child: SlideAnimation(
                     horizontalOffset: 20,
-                    child: FadeInAnimation(
-                      child: children[index],
-                    ),
+                    child: FadeInAnimation(child: children[index]),
                   ),
                 );
               }),
@@ -379,7 +407,7 @@ class _SettingTile extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
-    this.danger = false, // ✅ default value
+    this.danger = false,
   });
 
   @override
@@ -387,7 +415,8 @@ class _SettingTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      contentPadding:
+      const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: Container(
         width: 36,
         height: 36,
@@ -395,7 +424,8 @@ class _SettingTile extends StatelessWidget {
           color: cs.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, color: danger ? Colors.redAccent : cs.primary, size: 20),
+        child: Icon(icon,
+            color: danger ? Colors.redAccent : cs.primary, size: 20),
       ),
       title: Text(
         title,
@@ -409,7 +439,6 @@ class _SettingTile extends StatelessWidget {
     );
   }
 }
-
 
 class _Stat extends StatelessWidget {
   final String label;
@@ -437,7 +466,9 @@ class _Stat extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: cs.onSurface,
                   )),
-              Text(label, style: text.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+              Text(label,
+                  style:
+                  text.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
             ],
           ),
         ],

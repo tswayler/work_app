@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:lottie/lottie.dart';
+import 'package:go_router/go_router.dart';
 
-import '../auth/auth_state_notifier.dart';
+import '../auth/auth_provider.dart';
+import '../providers/auth_provider.dart'; // ✅ new persistent auth provider
 import '../providers/notification_provider.dart';
 import '../models/notification.dart';
 
@@ -13,12 +15,17 @@ class NotificationsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationProvider);
-    final authStatus = ref.watch(authStateProvider);
+    final authState = ref.watch(jobCenterAuthProvider); // ✅ persistent state
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
+    // 🔹 Loader while hydrating
+    if (!authState.hydrated) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     // 🔹 If not logged in
-    if (authStatus != AuthStatus.authenticated) {
+    if (!authState.isAuthenticated || authState.user == null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -38,9 +45,7 @@ class NotificationsTab extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             ElevatedButton(
-              onPressed: () {
-                // TODO: Navigate to login
-              },
+              onPressed: () => context.push('/job-center/login'),
               child: const Text("Log In"),
             ),
           ],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../widgets/work_abroad_notifications_tab.dart';
-import '../widgets/work_abroad_support_tab.dart';
+import 'work_abroad_notifications_tab.dart';
+import 'work_abroad_support_tab.dart';
 
 class WorkAbroadNotificationsScreen extends StatelessWidget {
   const WorkAbroadNotificationsScreen({super.key});
@@ -42,7 +42,7 @@ class WorkAbroadNotificationsScreen extends StatelessWidget {
 
                   // Title
                   Text(
-                    "Work Abroad Inbox",
+                    "Inbox",
                     style: textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Cocogoose',

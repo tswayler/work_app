@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:glassmorphism/glassmorphism.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/work_abroad_user_profile_provider.dart';
@@ -63,7 +64,6 @@ class _WorkAbroadDocumentUploadScreenState
     final tt = Theme.of(context).textTheme;
     final brightness = Theme.of(context).brightness;
 
-    // Adaptive color for texts like "My Applications"
     final adaptiveColor =
     brightness == Brightness.light ? cs.primary : Colors.white;
 
@@ -88,8 +88,9 @@ class _WorkAbroadDocumentUploadScreenState
 
           return CustomScrollView(
             slivers: [
+              /// HEADER
               SliverAppBar(
-                expandedHeight: 420,
+                expandedHeight: 320.h,
                 pinned: true,
                 backgroundColor: extras?.darkHeaderBlue ?? cs.primary,
                 foregroundColor: cs.onPrimary,
@@ -104,104 +105,95 @@ class _WorkAbroadDocumentUploadScreenState
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      // ✅ Background pattern
                       Image.asset('assets/wa_bg_2img.png', fit: BoxFit.cover),
-
-                      // ✅ Adaptive overlay
                       Container(
                         color: brightness == Brightness.light
-                            ? cs.primary.withOpacity(0.25) // light blue tint
-                            : Colors.black.withOpacity(0.45), // dark bluish-grey tint
+                            ? cs.primary.withOpacity(0.25)
+                            : Colors.black.withOpacity(0.45),
                       ),
-
-                      // Profile content
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: Padding(
-                          padding: const EdgeInsets.only(
-                              bottom: 24, left: 16, right: 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Avatar
-                              GestureDetector(
-                                onTap: () => showProfileImageModal(context, ref, user),
-                                child: Container(
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: LinearGradient(
-                                      colors: [cs.secondary, cs.primary],
+                          padding: EdgeInsets.only(
+                              bottom: 12.h, left: 16.w, right: 16.w),
+                          child: Transform.translate(
+                            offset: Offset(0, -20.h),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GestureDetector(
+                                  onTap: () =>
+                                      showProfileImageModal(context, ref, user),
+                                  child: Container(
+                                    padding: EdgeInsets.all(3.w),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: [cs.secondary, cs.primary],
+                                      ),
                                     ),
-                                  ),
-                                  child: CircleAvatar(
-                                    radius: 50,
-                                    backgroundColor: Colors.white, // ✅ always light background
-                                    backgroundImage: (user.profileImage != null &&
-                                        user.profileImage!.isNotEmpty)
-                                        ? NetworkImage(user.profileImage!)
-                                        : null,
-                                    child: (user.profileImage == null || user.profileImage!.isEmpty)
-                                        ? Icon(
-                                      Icons.person,
-                                      size: 48,
-                                      color: cs.primary, // ✅ keep icon brand-colored
-                                    )
-                                        : null,
+                                    child: CircleAvatar(
+                                      radius: 40.r,
+                                      backgroundColor: Colors.white,
+                                      backgroundImage: (user.profileImage !=
+                                          null &&
+                                          user.profileImage!.isNotEmpty)
+                                          ? NetworkImage(user.profileImage!)
+                                          : null,
+                                      child: (user.profileImage == null ||
+                                          user.profileImage!.isEmpty)
+                                          ? Icon(Icons.person,
+                                          size: 38.sp, color: cs.primary)
+                                          : null,
+                                    ),
                                   ),
                                 ),
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              Text(
-                                fullName,
-                                style: tt.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: cs.onPrimary,
+                                SizedBox(height: 12.h),
+                                Text(
+                                  fullName,
+                                  style: tt.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: cs.onPrimary,
+                                    fontSize: 18.sp,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 20),
+                                SizedBox(height: 20.h),
 
-                              // Row of info cards
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 12,
-                                alignment: WrapAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    width: 110,
-                                    child: _buildGlassCard(
-                                      icon: LucideIcons.badgeCheck,
-                                      title: "Reg Code",
-                                      value: regCode,
-                                      brightness: brightness,
-                                      cs: cs,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildGlassCard(
+                                        icon: LucideIcons.badgeCheck,
+                                        title: "Reg Code",
+                                        value: regCode,
+                                        brightness: brightness,
+                                        cs: cs,
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(
-                                    width: 110,
-                                    child: _buildGlassCard(
-                                      icon: LucideIcons.mail,
-                                      title: "Email",
-                                      value: email,
-                                      brightness: brightness,
-                                      cs: cs,
+                                    SizedBox(width: 12.w),
+                                    Expanded(
+                                      child: _buildGlassCard(
+                                        icon: LucideIcons.mail,
+                                        title: "Email",
+                                        value: email,
+                                        brightness: brightness,
+                                        cs: cs,
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(
-                                    width: 110,
-                                    child: _buildGlassCard(
-                                      icon: LucideIcons.phone,
-                                      title: "Phone",
-                                      value: phone,
-                                      brightness: brightness,
-                                      cs: cs,
+                                    SizedBox(width: 12.w),
+                                    Expanded(
+                                      child: _buildGlassCard(
+                                        icon: LucideIcons.phone,
+                                        title: "Phone",
+                                        value: phone,
+                                        brightness: brightness,
+                                        cs: cs,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              )
-                            ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -210,14 +202,14 @@ class _WorkAbroadDocumentUploadScreenState
                 ),
               ),
 
-              // Section title
+              /// SECTION TITLE
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                  padding: EdgeInsets.fromLTRB(16.w, 24.h, 16.w, 0),
                   child: Text(
                     'Applications & Documents',
                     style: tt.titleMedium?.copyWith(
-                      fontSize: 20,
+                      fontSize: 20.sp,
                       fontWeight: FontWeight.bold,
                       color: adaptiveColor,
                     ),
@@ -225,16 +217,23 @@ class _WorkAbroadDocumentUploadScreenState
                 ),
               ),
 
-              // My Applications shortcut (unchanged)
+              /// DOCUMENT ROW
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: GestureDetector(
-                    onTap: () => context.push('/work-abroad/my-applications'),
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  child: buildDocumentRow(),
+                ),
+              ),
+
+              /// MAIN LIST CARDS
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
+                  child: IntrinsicHeight(
                     child: GlassmorphicContainer(
                       width: double.infinity,
-                      height: 100,
-                      borderRadius: 16,
+                      height: double.infinity,
+                      borderRadius: 20.r,
                       blur: 20,
                       border: 1,
                       linearGradient: LinearGradient(
@@ -251,65 +250,59 @@ class _WorkAbroadDocumentUploadScreenState
                           cs.outlineVariant.withOpacity(0.1),
                         ],
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            // Icon
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: adaptiveColor.withOpacity(0.15),
-                              ),
-                              child: Icon(
-                                LucideIcons.briefcase,
-                                size: 28,
-                                color: adaptiveColor,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-
-                            // Texts
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'My Applications',
-                                    style: tt.titleSmall?.copyWith(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: adaptiveColor,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Check your submitted applications',
-                                    style: tt.bodySmall?.copyWith(
-                                      color: adaptiveColor.withOpacity(0.7),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            Icon(Icons.arrow_forward_ios,
-                                size: 16,
-                                color: adaptiveColor.withOpacity(0.7)),
-                          ],
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildListItem(
+                            context,
+                            icon: LucideIcons.briefcase,
+                            title: 'My Applications',
+                            subtitle: 'Check your submitted applications',
+                            onTap: () =>
+                                context.push('/work-abroad/my-applications'),
+                            color: adaptiveColor,
+                          ),
+                          Divider(height: 1, color: cs.outlineVariant.withOpacity(0.4)),
+                          _buildListItem(
+                            context,
+                            icon: LucideIcons.bookmark,
+                            title: 'Saved Jobs',
+                            subtitle: 'View and manage saved opportunities',
+                            onTap: () => context.push('/work-abroad/saved-jobs'),
+                            color: adaptiveColor,
+                          ),
+                          Divider(height: 1, color: cs.outlineVariant.withOpacity(0.4)),
+                          _buildListItem(
+                            context,
+                            icon: LucideIcons.badgeHelp,
+                            title: 'FAQs',
+                            subtitle: 'Get answers to common questions',
+                            onTap: () => context.push('/work-abroad/faq'),
+                            color: adaptiveColor,
+                          ),
+                          Divider(height: 1, color: cs.outlineVariant.withOpacity(0.4)),
+                          _buildListItem(
+                            context,
+                            icon: LucideIcons.lock,
+                            title: 'Privacy Policy',
+                            subtitle: 'Learn how we protect your data',
+                            onTap: () => context.push('/work-abroad/privacy'),
+                            color: adaptiveColor,
+                          ),
+                          Divider(height: 1, color: cs.outlineVariant.withOpacity(0.4)),
+                          _buildListItem(
+                            context,
+                            icon: LucideIcons.headphones,
+                            title: 'Support / Report an Issue',
+                            subtitle: 'Get help or report problems',
+                            onTap: () => context.push('/work-abroad/support'),
+                            color: adaptiveColor,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ),
-
-              // Documents grid
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: buildDocumentGrid(),
               ),
             ],
           );
@@ -318,7 +311,7 @@ class _WorkAbroadDocumentUploadScreenState
     );
   }
 
-  /// Info cards (Reg Code, Email, Phone)
+  /// Glass info card
   Widget _buildGlassCard({
     required IconData icon,
     required String title,
@@ -330,8 +323,8 @@ class _WorkAbroadDocumentUploadScreenState
 
     return GlassmorphicContainer(
       width: double.infinity,
-      height: 100,
-      borderRadius: 16,
+      height: 100.h,
+      borderRadius: 16.r,
       blur: 20,
       alignment: Alignment.center,
       border: 1,
@@ -356,27 +349,27 @@ class _WorkAbroadDocumentUploadScreenState
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(12.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20, color: isLight ? Colors.white : Colors.white),
-            const SizedBox(height: 6),
+            Icon(icon, size: 20.sp, color: Colors.white),
+            SizedBox(height: 6.h),
             Text(
               title,
               style: TextStyle(
-                fontSize: 12,
-                color: isLight ? Colors.white70 : Colors.white70,
+                fontSize: 12.sp,
+                color: Colors.white70,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4.h),
             Text(
               value,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.bold,
-                color: isLight ? Colors.white : Colors.white,
+                color: Colors.white,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -386,6 +379,47 @@ class _WorkAbroadDocumentUploadScreenState
     );
   }
 
+  /// List item
+  Widget _buildListItem(
+      BuildContext context, {
+        required IconData icon,
+        required String title,
+        required String subtitle,
+        required VoidCallback onTap,
+        required Color color,
+      }) {
+    final tt = Theme.of(context).textTheme;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        child: Row(
+          children: [
+            Icon(icon, size: 24.sp, color: color),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: tt.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold, color: color)),
+                  SizedBox(height: 2.h),
+                  Text(subtitle,
+                      style: tt.bodySmall?.copyWith(
+                          color: color.withOpacity(0.7))),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: color.withOpacity(0.7)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Logout confirm
   void _confirmLogout(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
@@ -402,9 +436,9 @@ class _WorkAbroadDocumentUploadScreenState
               title: Text('Confirm Logout',
                   style: tt.titleLarge?.copyWith(color: cs.onSurface)),
               content: isLoggingOut
-                  ? const SizedBox(
-                  height: 60,
-                  child: Center(child: CircularProgressIndicator()))
+                  ? SizedBox(
+                  height: 60.h,
+                  child: const Center(child: CircularProgressIndicator()))
                   : Text('Are you sure you want to log out?',
                   style: tt.bodyMedium?.copyWith(color: cs.onSurface)),
               actions: isLoggingOut
@@ -436,13 +470,14 @@ class _WorkAbroadDocumentUploadScreenState
     );
   }
 
+  /// Loading layout
   Widget _buildLoadingLayout() {
     final cs = Theme.of(context).colorScheme;
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
           child: Container(
-            height: 320,
+            height: 320.h,
             color: cs.primary,
             child: const Center(
               child: CircularProgressIndicator(color: Colors.white),

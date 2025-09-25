@@ -63,4 +63,10 @@ class User {
   String toJsonString() {
     return jsonEncode(toMap());
   }
+
+  /// ✅ Convert JSON string back to User
+  factory User.fromJsonString(String raw) {
+    final Map<String, dynamic> map = jsonDecode(raw);
+    return User.fromJson(map);
+  }
 }

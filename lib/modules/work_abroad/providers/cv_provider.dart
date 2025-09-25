@@ -1,16 +1,19 @@
-// lib/modules/work_abroad/providers/cv_provider.dart
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:uuid/uuid.dart'; // ✅ unique IDs
 import '../models/cv_model.dart';
+import '../models/work_abroad_notifications.dart';
+import 'work_abroad_notifications_provider.dart'; // ✅ import provider
 
 const _kCvsPrefsKey = 'wa_cvs';
 
 class CvsNotifier extends StateNotifier<AsyncValue<List<CvModel>>> {
-  CvsNotifier() : super(const AsyncValue.loading()) {
+  final Ref ref;
+
+  CvsNotifier(this.ref) : super(const AsyncValue.loading()) {
     fetchCvs();
   }
 
@@ -50,18 +53,29 @@ class CvsNotifier extends StateNotifier<AsyncValue<List<CvModel>>> {
             ? file.uri.pathSegments.last
             : 'cv_${DateTime.now().millisecondsSinceEpoch}.pdf',
         filePath: file.path,
-        fileUrl: file.path, // use local path as "url"
+        fileUrl: file.path,
       );
       final updated = [...current, cv];
       await _persist(updated);
       state = AsyncValue.data(updated);
+
+      // ✅ Build a WorkAbroadNotification
+      final notification = WorkAbroadNotification(
+        id: const Uuid().v4(),
+        title: "CV Uploaded",
+        body: "Your CV \"${cv.fileName}\" was uploaded successfully.",
+        timestamp: DateTime.now(),
+        type: WorkAbroadNotificationType.cvUpload,
+      );
+
+      // ✅ Push notification
+      ref.read(workAbroadNotificationsProvider.notifier).addNotification(notification);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
       rethrow;
     }
   }
 
-  /// Remove a CV by id.
   Future<void> removeById(int id) async {
     try {
       final current = state.valueOrNull ?? <CvModel>[];
@@ -74,7 +88,6 @@ class CvsNotifier extends StateNotifier<AsyncValue<List<CvModel>>> {
     }
   }
 
-  /// Clear all CVs (optional helper)
   Future<void> clearAll() async {
     try {
       await _persist(<CvModel>[]);
@@ -87,5 +100,5 @@ class CvsNotifier extends StateNotifier<AsyncValue<List<CvModel>>> {
 
 final cvProvider =
 StateNotifierProvider<CvsNotifier, AsyncValue<List<CvModel>>>(
-      (ref) => CvsNotifier(),
+      (ref) => CvsNotifier(ref),
 );

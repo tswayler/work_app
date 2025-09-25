@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/user_model.dart' as user_model; // Update this import path if needed
+import '../models/user_model.dart' as user_model;
 
 class LocalStorage {
   // Save authentication state
@@ -16,7 +16,8 @@ class LocalStorage {
   }
 
   // Save user data (basic fields)
-  static Future<void> saveUserData(String name, String email, String profilePicture) async {
+  static Future<void> saveUserData(
+      String name, String email, String profilePicture) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('userName', name);
     await prefs.setString('userEmail', email);
@@ -29,7 +30,8 @@ class LocalStorage {
     return {
       'name': prefs.getString('userName') ?? '',
       'email': prefs.getString('userEmail') ?? '',
-      'profilePicture': prefs.getString('userProfilePicture') ?? 'assets/default_profile_picture.jpg',
+      'profilePicture': prefs.getString('userProfilePicture') ??
+          'assets/default_profile_picture.jpg',
     };
   }
 
@@ -39,7 +41,13 @@ class LocalStorage {
     await prefs.setString('user_json', userJson);
   }
 
-  // Load full user from saved JSON
+  // ✅ Get full raw user JSON string
+  static Future<String?> getUserJson() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_json');
+  }
+
+  // Load full user from saved JSON (parsed)
   static Future<user_model.User?> getSavedUser() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = prefs.getString('user_json');
@@ -64,20 +72,18 @@ class LocalStorage {
     await prefs.remove('isAuthenticated');
   }
 
-  // Save onboarding completed status
-
+  // Onboarding completed status
   static Future<void> setOnboardingCompleted(bool isCompleted) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isOnboardingCompleted', isCompleted);
   }
 
-  // Get onboarding completed status
   static Future<bool> isOnboardingCompleted() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('isOnboardingCompleted') ?? false;
   }
 
-  //user token
+  // Token
   static Future<void> saveToken(String token) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
@@ -93,7 +99,7 @@ class LocalStorage {
     await prefs.remove('auth_token');
   }
 
-  //profile set up check
+  // Profile setup check
   static Future<void> setProfileCompleted(bool isCompleted) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('profileCompleted', isCompleted);
@@ -103,8 +109,4 @@ class LocalStorage {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('profileCompleted') ?? false;
   }
-
-
 }
-
-

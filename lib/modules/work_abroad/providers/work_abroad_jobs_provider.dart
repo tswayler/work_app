@@ -1,5 +1,6 @@
 // lib/modules/work_abroad/providers/work_abroad_jobs_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/work_abroad_job_model.dart';
 import '../data/work_abroad_jobs_mock.dart' show mockWorkAbroadJobs;
@@ -51,23 +52,37 @@ class WorkAbroadJobsState {
 }
 
 /// ------------------------------
-/// Controller (Async) for main jobs list (OFFLINE)
+/// Controller (Async) for main jobs list
 /// ------------------------------
 class WorkAbroadJobsController extends AsyncNotifier<WorkAbroadJobsState> {
+  static const _savedJobsKey = 'saved_jobs';
+
   @override
   Future<WorkAbroadJobsState> build() async {
-    // 🔌 Offline: load from in-app mock list
-    return WorkAbroadJobsState(all: mockWorkAbroadJobs);
+    // 🔌 Offline: load jobs from mock
+    final jobs = mockWorkAbroadJobs;
+
+    // ✅ Load persisted saved IDs
+    final prefs = await SharedPreferences.getInstance();
+    final savedIds = prefs.getStringList(_savedJobsKey)?.map(int.parse).toSet() ?? {};
+
+    return WorkAbroadJobsState(
+      all: jobs,
+      query: '',
+      savedIds: savedIds,
+    );
   }
 
   Future<void> refresh() async {
-    // 🔄 Re-emit from mock (kept for API parity / pull-to-refresh UX)
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
+      final current = state.valueOrNull;
+      final prefs = await SharedPreferences.getInstance();
+      final savedIds = prefs.getStringList(_savedJobsKey)?.map(int.parse).toSet() ?? {};
       return WorkAbroadJobsState(
         all: mockWorkAbroadJobs,
-        query: state.valueOrNull?.query ?? '',
-        savedIds: state.valueOrNull?.savedIds ?? {},
+        query: current?.query ?? '',
+        savedIds: savedIds,
       );
     });
   }
@@ -80,12 +95,25 @@ class WorkAbroadJobsController extends AsyncNotifier<WorkAbroadJobsState> {
 
   void clearQuery() => setQuery('');
 
-  void toggleSaved(int id) {
+  Future<void> toggleSaved(int id) async {
     final current = state.valueOrNull;
     if (current == null) return;
+
     final saved = Set<int>.from(current.savedIds);
-    if (!saved.add(id)) saved.remove(id);
-    state = AsyncData(current.copyWith(savedIds: saved));
+    if (!saved.add(id)) {
+      saved.remove(id);
+    }
+
+    // ✅ Update state
+    final newState = current.copyWith(savedIds: saved);
+    state = AsyncData(newState);
+
+    // ✅ Persist to SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _savedJobsKey,
+      saved.map((e) => e.toString()).toList(),
+    );
   }
 }
 
@@ -96,15 +124,13 @@ AsyncNotifierProvider<WorkAbroadJobsController, WorkAbroadJobsState>(
 );
 
 /// ------------------------------
-/// Focused selectors (OFFLINE)
+/// Focused selectors
 /// ------------------------------
 
 /// Global count (used in banners, chips, etc.)
-// If you already have a Provider<List<WorkAbroadJobModel>> called workAbroadJobsProvider,
-// we’ll just read it here. If not, swap the watch() line to read your list source.
 final jobCountProvider = FutureProvider<int>((ref) {
-  final jobs = ref.watch(workAbroadJobsProvider); // this should be List<WorkAbroadJobModel>
-  return jobs.length; // FutureProvider accepts FutureOr<int>, so returning int is fine
+  final jobs = ref.watch(workAbroadJobsProvider);
+  return jobs.length;
 });
 
 /// All jobs (raw) – preserved symbol for compatibility
@@ -133,14 +159,12 @@ Provider.family<List<WorkAbroadJobModel>, int>((ref, continentId) {
 });
 
 /// Single Job by ID
-/// ✅ Corrected
 final singleJobProvider =
 Provider.family<WorkAbroadJobModel?, int>((ref, jobId) {
   final jobs = ref.watch(workAbroadJobsProvider);
   try {
     return jobs.firstWhere((j) => j.id == jobId);
   } catch (_) {
-    return null; // safe fallback
+    return null;
   }
 });
-

@@ -1,9 +1,9 @@
-// lib/modules/work_abroad/presentation/screens/upload_cv_screen.dart
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toastification/toastification.dart';
 
 import '../../models/cv_model.dart';
 import '../../providers/cv_provider.dart';
@@ -24,29 +24,26 @@ class UploadCVScreen extends ConsumerWidget {
 
     final path = result.files.single.path;
     if (path == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Theme.of(context).colorScheme.errorContainer,
-          content: Text(
-            'Could not read selected file.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onErrorContainer,
-            ),
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.fillColored,
+        title: const Text("Upload failed"),
+        description: const Text("Could not read selected file."),
+        autoCloseDuration: const Duration(seconds: 4),
       );
       return;
     }
 
     await ref.read(cvProvider.notifier).addFromFile(File(path));
-    final cs = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: cs.surface,
-        content: Text('CV added.', style: TextStyle(color: cs.onSurface)),
-        behavior: SnackBarBehavior.floating,
-      ),
+
+    toastification.show(
+      context: context,
+      type: ToastificationType.success,
+      style: ToastificationStyle.flatColored,
+      title: const Text("CV Uploaded"),
+      description: Text("Your CV \"${path.split('/').last}\" has been added."),
+      autoCloseDuration: const Duration(seconds: 4),
     );
   }
 
@@ -87,26 +84,26 @@ class UploadCVScreen extends ConsumerWidget {
                 context: context,
                 cv: cv,
                 onOpen: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: cs.surface,
-                      content: Text(
-                        'Open: ${cv.fileName ?? cv.fileUrl ?? cv.filePath}',
-                        style: TextStyle(color: cs.onSurface),
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  toastification.show(
+                    context: context,
+                    type: ToastificationType.info,
+                    style: ToastificationStyle.fillColored,
+                    title: const Text("Open CV"),
+                    description: Text(cv.fileName ?? cv.fileUrl ?? cv.filePath ?? ''),
+                    autoCloseDuration: const Duration(seconds: 3),
                   );
                 },
                 onDelete: () async {
                   if (cv.id == null) return;
                   await ref.read(cvProvider.notifier).removeById(cv.id!);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: cs.surface,
-                      content: Text('CV removed.', style: TextStyle(color: cs.onSurface)),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+
+                  toastification.show(
+                    context: context,
+                    type: ToastificationType.warning,
+                    style: ToastificationStyle.flat,
+                    title: const Text("CV Removed"),
+                    description: Text("Deleted ${cv.fileName}"),
+                    autoCloseDuration: const Duration(seconds: 3),
                   );
                 },
               );

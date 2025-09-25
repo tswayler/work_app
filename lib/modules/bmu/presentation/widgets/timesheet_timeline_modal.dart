@@ -19,7 +19,8 @@ class _CupertinoTimelineModal extends StatefulWidget {
   const _CupertinoTimelineModal();
 
   @override
-  State<_CupertinoTimelineModal> createState() => _CupertinoTimelineModalState();
+  State<_CupertinoTimelineModal> createState() =>
+      _CupertinoTimelineModalState();
 }
 
 class _CupertinoTimelineModalState extends State<_CupertinoTimelineModal>
@@ -58,7 +59,7 @@ class _CupertinoTimelineModalState extends State<_CupertinoTimelineModal>
             color: cs.surface.withOpacity(0.85),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min, // ✅ wrap content height
               children: [
                 // Drag handle
                 Container(
@@ -85,66 +86,75 @@ class _CupertinoTimelineModalState extends State<_CupertinoTimelineModal>
                     IconButton(
                       tooltip: "Close",
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(LucideIcons.x, color: cs.onSurface.withOpacity(0.7)),
+                      icon: Icon(
+                        LucideIcons.x,
+                        color: cs.onSurface.withOpacity(0.7),
+                      ),
                     ),
                   ],
                 ),
                 const Divider(height: 24),
 
-                // Timeline
-                Flexible(
-                  child: Timeline.tileBuilder(
-                    theme: TimelineThemeData(
-                      direction: Axis.vertical,
-                      nodePosition: 0.1,
-                      connectorTheme: ConnectorThemeData(
-                        color: cs.outlineVariant,
-                        thickness: 2,
+                // Timeline (capped height + scrollable)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxHeight: 400, // ✅ cap modal height
+                  ),
+                  child: SingleChildScrollView(
+                    child: Timeline.tileBuilder(
+                      shrinkWrap: true, // ✅ only take needed space
+                      physics: const NeverScrollableScrollPhysics(),
+                      theme: TimelineThemeData(
+                        direction: Axis.vertical,
+                        nodePosition: 0.1,
+                        connectorTheme: ConnectorThemeData(
+                          color: cs.outlineVariant,
+                          thickness: 2,
+                        ),
+                        indicatorTheme: const IndicatorThemeData(size: 22),
                       ),
-                      indicatorTheme: const IndicatorThemeData(
-                        size: 22, // dot size slightly bigger
-                      ),
-                    ),
-                    builder: TimelineTileBuilder.connected(
-                      itemCount: _timelineData.length,
-                      connectionDirection: ConnectionDirection.before,
-                      indicatorBuilder: (context, index) {
-                        final item = _timelineData[index];
-                        final color = item['color'] as Color;
-                        final icon = item['icon'] as IconData;
+                      builder: TimelineTileBuilder.connected(
+                        itemCount: _timelineData.length,
+                        connectionDirection: ConnectionDirection.before,
+                        indicatorBuilder: (context, index) {
+                          final item = _timelineData[index];
+                          final color = item['color'] as Color;
+                          final icon = item['icon'] as IconData;
 
-                        return Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: color,
-                            boxShadow: [
-                              BoxShadow(
-                                color: color.withOpacity(0.35),
-                                blurRadius: 6,
-                                offset: const Offset(0, 3),
-                              )
-                            ],
-                          ),
-                          child: Icon(icon, size: 28, color: Colors.white), // 🔥 bigger icon
-                        );
-                      },
-                      connectorBuilder: (context, index, __) {
-                        final color = _timelineData[index]['color'] as Color;
-                        return SolidLineConnector(color: color.withOpacity(0.4));
-                      },
-                      contentsBuilder: (context, index) {
-                        final item = _timelineData[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(left: 16, bottom: 14), // tighter spacing
-                          child: _TimelineCard(
-                            date: item['date'] as String,
-                            description: item['description'] as String,
-                            level: item['level'] as String,
-                            status: item['status'] as String,
-                            color: item['color'] as Color,
-                          ),
-                        );
-                      },
+                          return Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: color,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: color.withOpacity(0.35),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 3),
+                                )
+                              ],
+                            ),
+                            child: Icon(icon, size: 28, color: Colors.white),
+                          );
+                        },
+                        connectorBuilder: (context, index, __) {
+                          final color = _timelineData[index]['color'] as Color;
+                          return SolidLineConnector(
+                              color: color.withOpacity(0.4));
+                        },
+                        contentsBuilder: (context, index) {
+                          final item = _timelineData[index];
+                          return Padding(
+                            padding:
+                            const EdgeInsets.only(left: 16, bottom: 14),
+                            child: _TimelineCard(
+                              date: item['date'] as String,
+                              level: item['level'] as String,
+                              status: item['status'] as String,
+                              color: item['color'] as Color,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -159,14 +169,12 @@ class _CupertinoTimelineModalState extends State<_CupertinoTimelineModal>
 
 class _TimelineCard extends StatelessWidget {
   final String date;
-  final String description;
   final String level;
   final String status;
   final Color color;
 
   const _TimelineCard({
     required this.date,
-    required this.description,
     required this.level,
     required this.status,
     required this.color,
@@ -179,7 +187,7 @@ class _TimelineCard extends StatelessWidget {
     final isPending = status.toLowerCase() == 'pending';
 
     return Container(
-      padding: const EdgeInsets.all(14), // 🔹 compact padding
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(16),
@@ -213,16 +221,7 @@ class _TimelineCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 28), // 🔹 tighter spacing
-          // Description
-          Text(
-            description,
-            style: t.bodyMedium?.copyWith(
-              height: 1.3,
-              color: cs.onSurface,
-            ),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           // Level row
           Row(
             children: [
@@ -285,7 +284,6 @@ class _StatusChip extends StatelessWidget {
 final List<Map<String, dynamic>> _timelineData = [
   {
     'date': '17th June 2023, 9:49 PM',
-    'description': 'Entered by FRANCIS ENNIN',
     'level': 'Entry Level',
     'status': 'Approved',
     'color': approvedColor,
@@ -293,7 +291,6 @@ final List<Map<String, dynamic>> _timelineData = [
   },
   {
     'date': '18th June 2023, 1:36 PM',
-    'description': 'Approved by EMMANUEL BUGYAI',
     'level': 'District Manager Level',
     'status': 'Approved',
     'color': approvedColor,
@@ -301,7 +298,6 @@ final List<Map<String, dynamic>> _timelineData = [
   },
   {
     'date': '30th June 2023, 1:40 PM',
-    'description': 'Approved Automatically',
     'level': 'HQ M&E Manager Level',
     'status': 'Approved',
     'color': approvedColor,
@@ -309,7 +305,6 @@ final List<Map<String, dynamic>> _timelineData = [
   },
   {
     'date': '3rd July 2023, 1:51 PM',
-    'description': 'Pending Approval by HQ Beneficiary Head',
     'level': 'HQ M&E Beneficiary Head Level',
     'status': 'Pending',
     'color': pendingColor,

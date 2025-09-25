@@ -1,9 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:toastification/toastification.dart';
 
-class JobCard extends StatelessWidget {
-  final String jobId;
+import '../../providers/work_abroad_jobs_provider.dart';
+
+class JobCard extends ConsumerWidget {
+  final int jobId;
   final String jobTitle;
   final String companyName;
   final String location;
@@ -13,8 +17,6 @@ class JobCard extends StatelessWidget {
   final String summary;
   final DateTime datePosted;
   final DateTime expirationDate;
-  final VoidCallback onSave;
-  final bool isSaved;
   final VoidCallback onTap;
   final bool isLoading;
   final String logoUrl;
@@ -31,8 +33,6 @@ class JobCard extends StatelessWidget {
     required this.summary,
     required this.datePosted,
     required this.expirationDate,
-    required this.onSave,
-    required this.isSaved,
     required this.onTap,
     this.isLoading = false,
     required this.logoUrl,
@@ -48,9 +48,15 @@ class JobCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+
+    final asyncState = ref.watch(workAbroadJobsControllerProvider);
+    final isSaved = asyncState.maybeWhen(
+      data: (s) => s.savedIds.contains(jobId),
+      orElse: () => false,
+    );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -63,12 +69,13 @@ class JobCard extends StatelessWidget {
         ),
         child: isLoading
             ? _buildLoadingPlaceholder(theme)
-            : _buildContent(context, theme),
+            : _buildContent(context, theme, ref, isSaved),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, ThemeData theme) {
+  Widget _buildContent(
+      BuildContext context, ThemeData theme, WidgetRef ref, bool isSaved) {
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
 
@@ -93,7 +100,6 @@ class JobCard extends StatelessWidget {
                     ? Icon(Icons.work_outline, color: cs.primary, size: 28)
                     : null,
               ),
-
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -124,7 +130,22 @@ class JobCard extends StatelessWidget {
                   isSaved ? Icons.bookmark : Icons.bookmark_border,
                   color: cs.primary,
                 ),
-                onPressed: onSave,
+                onPressed: () {
+                  ref
+                      .read(workAbroadJobsControllerProvider.notifier)
+                      .toggleSaved(jobId);
+
+                  toastification.show(
+                    context: context,
+                    type: isSaved
+                        ? ToastificationType.info
+                        : ToastificationType.success,
+                    title: Text(isSaved
+                        ? 'Removed from saved jobs'
+                        : 'Saved to jobs'),
+                    autoCloseDuration: const Duration(seconds: 2),
+                  );
+                },
               )
             ],
           ),

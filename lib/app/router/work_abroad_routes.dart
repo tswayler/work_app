@@ -16,9 +16,13 @@ import '../../modules/work_abroad/presentation/screens/registration/step_3_perso
 import '../../modules/work_abroad/presentation/screens/upload_cv_screen.dart';
 import '../../modules/work_abroad/presentation/screens/upload_driving_license_screen.dart';
 import '../../modules/work_abroad/presentation/screens/upload_passport_screen.dart';
+import '../../modules/work_abroad/presentation/screens/wordk_abroad_saved_jobs_screen.dart';
 import '../../modules/work_abroad/presentation/screens/work_abroad_document_upload_screen.dart';
+import '../../modules/work_abroad/presentation/screens/work_abroad_faq_screen.dart';
 import '../../modules/work_abroad/presentation/screens/work_abroad_full_size_image_view.dart';
 import '../../modules/work_abroad/presentation/screens/work_abroad_login_screen.dart';
+import '../../modules/work_abroad/presentation/screens/work_abroad_privacy_policy_screen.dart';
+import '../../modules/work_abroad/presentation/screens/work_abroad_support_screen.dart';
 import 'route_wrappers.dart';
 
 // Work Abroad Screens
@@ -228,6 +232,42 @@ List<RouteBase> workAbroadRoutes() {
         );
       },
     ),
+
+    GoRoute(
+      path: '/work-abroad/saved-jobs',
+      builder: (context, state) => wrapWithModuleTheme(
+        context,
+        AppThemeType.workAbroad,
+        const SavedJobsScreen(),
+      ),
+    ),
+
+    GoRoute(
+      path: '/work-abroad/faq',
+      builder: (context, __) => wrapWithModuleTheme(
+        context,
+        AppThemeType.workAbroad,
+        const WorkAbroadFaqScreen(),
+      ),
+    ),
+    GoRoute(
+      path: '/work-abroad/privacy',
+      builder: (context, __) => wrapWithModuleTheme(
+        context,
+        AppThemeType.workAbroad,
+        const WorkAbroadPrivacyPolicyScreen(),
+      ),
+    ),
+    GoRoute(
+      path: '/work-abroad/support',
+      builder: (context, __) => wrapWithModuleTheme(
+        context,
+        AppThemeType.workAbroad,
+        const WorkAbroadSupportScreen(),
+      ),
+    ),
+
+
 
   ];
 }

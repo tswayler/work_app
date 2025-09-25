@@ -17,17 +17,17 @@ class IssueReportScreen extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final sessions = ref.watch(supportSessionProvider);
 
-    // Find active session
     final activeSession = sessions.isNotEmpty
         ? sessions.lastWhere(
           (s) => s.isActive,
       orElse: () => SupportSession(
         id: '',
-        issue: '',
+        issueId: 'unknown',
+        issueTitle: 'Unknown Issue',
         userName: '',
         phoneNumber: '',
         messages: const [],
-        isActive: false,
+        status: SupportStatus.solved,
       ),
     )
         : null;
@@ -112,11 +112,17 @@ class IssueReportScreen extends ConsumerWidget {
 
               const SizedBox(height: 28),
 
-              // Start Chat Button
+              // Start/Resume Chat
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () => _showIssuesModal(context),
+                  onPressed: () {
+                    if (sessions.length > 1) {
+                      _showSessionsModal(context, sessions, cs);
+                    } else {
+                      _showIssuesModal(context);
+                    }
+                  },
                   style: FilledButton.styleFrom(
                     backgroundColor: cs.primary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -137,7 +143,6 @@ class IssueReportScreen extends ConsumerWidget {
 
               const SizedBox(height: 14),
 
-              // Resume Button if session exists
               if (activeSession != null && activeSession.isActive)
                 SizedBox(
                   width: double.infinity,
@@ -156,7 +161,7 @@ class IssueReportScreen extends ConsumerWidget {
                       ),
                     ),
                     child: Text(
-                      "Resume Chat (${activeSession.issue})",
+                      "Resume Chat (${activeSession.issueTitle})",
                       style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -179,6 +184,79 @@ class IssueReportScreen extends ConsumerWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => const IssueSelectionSheet(),
+    );
+  }
+
+  void _showSessionsModal(
+      BuildContext context,
+      List<SupportSession> sessions,
+      ColorScheme cs,
+      ) {
+    showMaterialModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("Your Support Sessions",
+                      style: GoogleFonts.inter(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface,
+                      )),
+                  const SizedBox(height: 16),
+                  ...sessions.map((s) {
+                    return ListTile(
+                      title: Text(s.issueTitle,
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w500,
+                            color: cs.onSurface,
+                          )),
+                      subtitle: Text(
+                        "Status: ${s.status.name}",
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.pop(context);
+                        context.push(
+                          '/bmu/support/chat',
+                          extra: {'sessionId': s.id},
+                        );
+                      },
+                    );
+                  }),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.add_circle_outline),
+                    title: Text("Start a new chat",
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w600,
+                          color: cs.primary,
+                        )),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showIssuesModal(context);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
