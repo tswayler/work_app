@@ -7,34 +7,49 @@ import 'package:go_router/go_router.dart';
 
 import '../job_categories/category_provider.dart';
 
-class CategoryGrid extends ConsumerWidget {
+class CategoryGrid extends ConsumerStatefulWidget {
   final String searchQuery;
 
   const CategoryGrid({super.key, required this.searchQuery});
 
+  @override
+  ConsumerState<CategoryGrid> createState() => _CategoryGridState();
+}
+
+class _CategoryGridState extends ConsumerState<CategoryGrid> {
+  bool _expanded = false; // 👈 toggle see more/less
+
   static const int _cols = 4;
   static const double _gap = 12;
   static const double _radius = 10;
+  static const int _defaultVisible = 8; // 👈 show 8 categories by default
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final categories = ref.watch(categoryProvider);
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDarkMode = theme.brightness == Brightness.dark;
 
     // filter (case-insensitive)
-    final q = searchQuery.trim().toLowerCase();
-    final items = q.isEmpty
+    final q = widget.searchQuery.trim().toLowerCase();
+    final allItems = q.isEmpty
         ? categories
         : categories.where((c) => c.name.toLowerCase().contains(q)).toList();
 
-    if (items.isEmpty) {
+    // limit items unless expanded
+    final items = _expanded
+        ? allItems
+        : allItems.take(_defaultVisible).toList();
+
+    if (allItems.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Center(
           child: Text(
-            q.isEmpty ? "No categories available" : 'No results for "$searchQuery"',
+            q.isEmpty
+                ? "No categories available"
+                : 'No results for "${widget.searchQuery}"',
             style: theme.textTheme.bodyMedium?.copyWith(color: cs.outline),
             textAlign: TextAlign.center,
           ),
@@ -65,8 +80,8 @@ class CategoryGrid extends ConsumerWidget {
               final totalGaps = _gap * (_cols - 1);
               final itemSize = (gridWidth - totalGaps) / _cols;
 
-              // Not const — uses 1.fr (extension)
-              final List<TrackSize> columnSizes = [1.fr, 1.fr, 1.fr, 1.fr];
+              final List<TrackSize> columnSizes =
+              List.generate(_cols, (_) => 1.fr);
 
               return AnimationLimiter(
                 child: LayoutGrid(
@@ -109,6 +124,26 @@ class CategoryGrid extends ConsumerWidget {
               );
             },
           ),
+
+          // 👇 See More button
+          if (allItems.length > _defaultVisible)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: TextButton(
+                  onPressed: () {
+                    setState(() => _expanded = !_expanded);
+                  },
+                  child: Text(
+                    _expanded ? "See Less" : "See More",
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: cs.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -136,31 +171,27 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Subtle grey outline; no shadow; keep solid surface background for readability
     final borderColor = cs.outlineVariant.withOpacity(0.7);
 
     return Semantics(
       label: label,
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(CategoryGrid._radius),
+        borderRadius: BorderRadius.circular(_CategoryGridState._radius),
         onTap: onTap,
         child: Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
             color: cs.surface,
-            borderRadius: BorderRadius.circular(CategoryGrid._radius),
-            // much softer outline
+            borderRadius: BorderRadius.circular(_CategoryGridState._radius),
             border: Border.all(
               color: cs.outlineVariant.withOpacity(
-                isDarkMode ? 0.14 : 0.18, // was ~0.7 — now subtle
+                isDarkMode ? 0.14 : 0.18,
               ),
-              width: 0.8, // was 1.0+
+              width: 0.8,
             ),
-            // no shadow
           ),
-
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

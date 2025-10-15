@@ -17,6 +17,7 @@ class CompanyLogoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
 
     if (isLoading) {
       return Shimmer.fromColors(
@@ -32,24 +33,32 @@ class CompanyLogoSection extends StatelessWidget {
       );
     }
 
+    // Only provide an image provider if logoUrl looks valid
+    ImageProvider? provider;
+    final url = logoUrl.trim();
+    if (url.isNotEmpty && (url.startsWith('http://') || url.startsWith('https://'))) {
+      provider = NetworkImage(url);
+    }
+
     return Row(
       children: [
         CircleAvatar(
           radius: 28,
-          backgroundColor: theme.dividerColor.withOpacity(0.4),
-          backgroundImage: NetworkImage(logoUrl),
-          onBackgroundImageError: (_, __) {},
-          child: logoUrl.isEmpty
-              ? Icon(Icons.business, color: theme.iconTheme.color)
+          backgroundColor: cs.surfaceContainerHighest,
+          backgroundImage: provider, // ✅ no onBackgroundImageError when null
+          child: provider == null
+              ? Icon(Icons.business, color: cs.primary)
               : null,
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             companyName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
+              color: cs.onSurface,
             ),
           ),
         ),
@@ -57,6 +66,7 @@ class CompanyLogoSection extends StatelessWidget {
     );
   }
 }
+
 
 class JobTitleSection extends StatelessWidget {
   final String title;
@@ -71,6 +81,7 @@ class JobTitleSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
 
     if (isLoading) {
       return Shimmer.fromColors(
@@ -82,9 +93,11 @@ class JobTitleSection extends StatelessWidget {
 
     return Text(
       title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
       style: theme.textTheme.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
-        color: theme.colorScheme.onSurface,
+        color: cs.onSurface,
       ),
     );
   }
@@ -109,55 +122,102 @@ class JobLocationAndMetaSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
 
     if (isLoading) {
       return Shimmer.fromColors(
         baseColor: theme.dividerColor,
         highlightColor: theme.cardColor,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(width: 140, height: 16, color: Colors.white),
+            Container(width: 180, height: 16, color: Colors.white),
             const SizedBox(height: 12),
-            Container(width: 220, height: 16, color: Colors.white),
+            Container(width: 260, height: 16, color: Colors.white),
           ],
         ),
       );
     }
+
+    // First line (location) never overflows.
+    final location = [continent, country]
+        .where((e) => e.trim().isNotEmpty)
+        .join(' • ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.mapPin, size: 18, color: Colors.red),
+            Icon(LucideIcons.mapPin, size: 18, color: cs.primary),
             const SizedBox(width: 6),
-            Text(
-              '$continent | $country',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
+            Expanded(
+              child: Text(
+                location.isEmpty ? 'Location: —' : location,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tt.bodyMedium?.copyWith(color: cs.onSurface),
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        Row(
+
+        // Second line uses Wrap so it won't overflow horizontally.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            const Icon(LucideIcons.folder, size: 16, color: Colors.grey),
-            const SizedBox(width: 6),
-            Text(
-              'Category: $category',
-              style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+            _MetaChip(
+              icon: LucideIcons.folder,
+              label: category.isEmpty ? 'Uncategorized' : category,
             ),
-            const SizedBox(width: 16),
-            const Icon(LucideIcons.clock, size: 16, color: Colors.grey),
-            const SizedBox(width: 4),
-            Text(
-              published,
-              style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+            _MetaChip(
+              icon: LucideIcons.clock,
+              label: 'Posted $published',
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _MetaChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: cs.primary),
+          const SizedBox(width: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tt.labelMedium?.copyWith(color: cs.onSurface),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -175,6 +235,8 @@ class EligibilitySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
 
     if (isLoading) {
       return Shimmer.fromColors(
@@ -182,7 +244,7 @@ class EligibilitySection extends StatelessWidget {
         highlightColor: theme.cardColor,
         child: Row(
           children: [
-            const Icon(LucideIcons.badgeCheck, size: 20, color: Colors.red),
+            const CircleAvatar(radius: 12, backgroundColor: Colors.white),
             const SizedBox(width: 10),
             Container(width: 100, height: 20, color: Colors.white),
           ],
@@ -195,20 +257,27 @@ class EligibilitySection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.badgeCheck, size: 20, color: Colors.red),
+            Icon(LucideIcons.badgeCheck, size: 20, color: cs.primary),
             const SizedBox(width: 6),
             Text(
               'Eligibility Requirements',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              style: tt.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        Chip(
-          label: Text(ageRange),
-          backgroundColor: Colors.red.shade100,
-          labelStyle: const TextStyle(color: Colors.red),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(
+              label: Text('Age: $ageRange'),
+              backgroundColor: cs.primaryContainer.withOpacity(0.35),
+              labelStyle: tt.labelLarge?.copyWith(color: cs.onPrimaryContainer),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              side: BorderSide(color: cs.outlineVariant),
+            ),
+          ],
         ),
       ],
     );
@@ -228,6 +297,8 @@ class SummarySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
 
     if (isLoading) {
       return Shimmer.fromColors(
@@ -236,7 +307,7 @@ class SummarySection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(width: 120, height: 20, color: Colors.white),
+            Container(width: 140, height: 20, color: Colors.white),
             const SizedBox(height: 10),
             Container(width: double.infinity, height: 14, color: Colors.white),
             const SizedBox(height: 6),
@@ -251,18 +322,18 @@ class SummarySection extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.fileText, size: 20, color: Colors.black54),
+            Icon(LucideIcons.fileText, size: 20, color: cs.primary),
             const SizedBox(width: 6),
             Text(
               'Summary Description',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              style: tt.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
           ],
         ),
         const SizedBox(height: 10),
         Text(
           summary,
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
+          style: tt.bodyMedium?.copyWith(color: cs.onSurface),
         ),
       ],
     );

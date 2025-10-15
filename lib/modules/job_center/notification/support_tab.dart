@@ -103,7 +103,7 @@ class SupportTab extends ConsumerWidget {
                         CircleAvatar(
                           radius: 24,
                           backgroundColor: cs.primary.withOpacity(0.1),
-                          backgroundImage: const AssetImage("assets/job_center_bot.jpg"),
+                          backgroundImage: const AssetImage("assets/bot.jpg"),
                           child: const Icon(Icons.support_agent, color: Colors.blueGrey),
                         ),
                         const SizedBox(width: 12),

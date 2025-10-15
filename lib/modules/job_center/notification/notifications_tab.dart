@@ -1,13 +1,13 @@
+// lib/modules/job_center/screens/notifications_tab.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:lottie/lottie.dart';
 import 'package:go_router/go_router.dart';
-
 import '../auth/auth_provider.dart';
-import '../providers/auth_provider.dart'; // ✅ new persistent auth provider
 import '../providers/notification_provider.dart';
 import '../models/notification.dart';
+import 'job_center_notification_details_sheet.dart';
 
 class NotificationsTab extends ConsumerWidget {
   const NotificationsTab({super.key});
@@ -15,7 +15,7 @@ class NotificationsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationProvider);
-    final authState = ref.watch(jobCenterAuthProvider); // ✅ persistent state
+    final authState = ref.watch(jobCenterAuthProvider);
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
@@ -219,66 +219,16 @@ class NotificationsTab extends ConsumerWidget {
       String body,
       DateTime timestamp,
       ) {
-    final cs = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-
     showModalBottomSheet(
       context: context,
-      useSafeArea: true,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (_) {
-        final screenH = MediaQuery.of(context).size.height;
-        return Container(
-          constraints: BoxConstraints(maxHeight: screenH * 0.7),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: cs.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              Text(
-                title,
-                style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Text(
-                    body,
-                    style: text.bodyLarge?.copyWith(color: cs.onSurface),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                "Received ${_formatTimestamp(timestamp)}",
-                style: text.labelMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Close"),
-                ),
-              ),
-            ],
-          ),
+        return JobCenterNotificationDetailsSheet(
+          title: title,
+          body: body,
+          timestamp: timestamp,
+          formatTimestamp: _formatTimestamp,
         );
       },
     );

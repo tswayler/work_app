@@ -1,4 +1,4 @@
-// lib/providers/applied_jobs_provider.dart
+// lib/providers/work_abroad_applications_provider.dart
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;

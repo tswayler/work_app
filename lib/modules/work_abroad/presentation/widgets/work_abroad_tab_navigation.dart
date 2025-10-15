@@ -6,21 +6,24 @@ class WorkAbroadBottomTabNavigation extends StatefulWidget {
   const WorkAbroadBottomTabNavigation({super.key, required this.child});
 
   @override
-  State<WorkAbroadBottomTabNavigation> createState() => _WorkAbroadBottomTabNavigationState();
+  State<WorkAbroadBottomTabNavigation> createState() =>
+      _WorkAbroadBottomTabNavigationState();
 }
 
-class _WorkAbroadBottomTabNavigationState extends State<WorkAbroadBottomTabNavigation> {
-  int _currentIndex = 0;
-
-  final tabs = [
+class _WorkAbroadBottomTabNavigationState
+    extends State<WorkAbroadBottomTabNavigation> {
+  final tabs = const [
     '/work-abroad/home',
-    '/work-abroad/jobs',
-    '/work-abroad/upload-docs', // ✅ matches your routes
+    '/work-abroad/guide',
+    '/work-abroad/upload-docs',
   ];
 
+  int _indexFromLocation(String location) {
+    final index = tabs.indexWhere((path) => location.startsWith(path));
+    return index == -1 ? 0 : index;
+  }
+
   void _onTap(int index) {
-    if (_currentIndex == index) return; // avoid rebuild when already on tab
-    setState(() => _currentIndex = index);
     context.go(tabs[index]);
   }
 
@@ -28,10 +31,14 @@ class _WorkAbroadBottomTabNavigationState extends State<WorkAbroadBottomTabNavig
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
+    // ✅ Correct way to get current location
+    final location = GoRouterState.of(context).uri.toString();
+    final currentIndex = _indexFromLocation(location);
+
     return Scaffold(
       body: widget.child,
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
+        currentIndex: currentIndex,
         onTap: _onTap,
         selectedItemColor: cs.primary,
         unselectedItemColor: cs.onSurface.withOpacity(0.6),
@@ -44,9 +51,9 @@ class _WorkAbroadBottomTabNavigationState extends State<WorkAbroadBottomTabNavig
             label: 'Home',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.work_outline),
-            activeIcon: Icon(Icons.work),
-            label: 'Jobs',
+            icon: Icon(Icons.menu_book_outlined),
+            activeIcon: Icon(Icons.menu_book),
+            label: 'Guide',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),

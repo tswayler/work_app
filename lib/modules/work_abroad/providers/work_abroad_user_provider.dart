@@ -1,46 +1,46 @@
-// lib/modules/work_abroad/providers/user_provider.dart
+// lib/modules/work_abroad/providers/work_abroad_user_provider.dart
+
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/user_model.dart';
-import '../data/mock_users.dart'; // <-- contains `mockUsers` list
 
-/// ✅ Reads the "current_user_id" from SharedPreferences and returns that user
-///    from the in-app mockUsers list. Returns null if not "logged in".
+/// ✅ Reads the logged-in user data (from SharedPreferences)
+/// Saved by AuthController.login()
 final userProvider = FutureProvider<UserModel?>((ref) async {
   final prefs = await SharedPreferences.getInstance();
 
-  // We use a simple local "session": an int id stored when user "logs in".
-  final int? userId = prefs.getInt('current_user_id');
-  if (userId == null) return null; // not logged in
+  // Check if user is logged in
+  final isLoggedIn = prefs.getBool('is_logged_in') ?? false;
+  if (!isLoggedIn) return null;
 
-  // Find the mock user by id
+  // Read user data (saved as JSON string)
+  final userJson = prefs.getString('wa_user');
+  if (userJson == null || userJson.isEmpty) return null;
+
   try {
-    return mockUsers.firstWhere((u) => u.id == userId);
-  } catch (_) {
-    // ID not found in mock list → treat as logged out
+    final map = jsonDecode(userJson) as Map<String, dynamic>;
+    return UserModel.fromJson(map);
+  } catch (e) {
+    print('⚠️ Failed to decode stored user: $e');
     return null;
   }
 });
 
-/// (Optional) simple helpers you can call from your UI / notifiers:
-
-/// Call this to "log in" a mock user by id (persists locally).
-final mockLoginByIdProvider = Provider.family<Future<void>, int>((ref, id) {
+/// Call this to refresh user data (e.g., after profile update)
+final refreshUserProvider = Provider<Future<void>>((ref) {
   return () async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('current_user_id', id);
-    // Force userProvider to refresh after login
     ref.invalidate(userProvider);
   }();
 });
 
-/// Call this to "log out" (clears local session).
-final mockLogoutProvider = Provider<Future<void>>((ref) {
+/// Clears user session manually (used by logout)
+final clearUserProvider = Provider<Future<void>>((ref) {
   return () async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('current_user_id');
-    // Force userProvider to refresh after logout
+    await prefs.remove('wa_user');
+    await prefs.setBool('is_logged_in', false);
+    await prefs.remove('auth_token');
     ref.invalidate(userProvider);
   }();
 });

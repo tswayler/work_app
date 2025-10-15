@@ -1,21 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:waterfall_flow/waterfall_flow.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 import '../../models/job_continent_model.dart';
 import '../../providers/work_abroad_job_continent_provider.dart';
-import '../../providers/work_abroad_jobs_provider.dart'
-    show workAbroadJobsControllerProvider; // 🔁 refresh the source provider
-import '../widgets/timeout_widget.dart';
 
 class ContinentsScreen extends ConsumerWidget {
   const ContinentsScreen({super.key});
 
-  static const double fixedCardHeight = 180;
+  static const double _cardHeight = 180;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,165 +22,130 @@ class ContinentsScreen extends ConsumerWidget {
     final tt = theme.textTheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    // AppBar uses brand in light; neutral surface in dark for contrast
-    final appBarBg = isDark ? cs.surface : cs.primary;
-    final appBarFg = isDark ? cs.onSurface : cs.onPrimary;
+    void _retry() => ref.refresh(workAbroadJobContinentProvider);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text('Jobs by Continent', style: tt.titleLarge?.copyWith(color: appBarFg)),
-        backgroundColor: appBarBg,
-        foregroundColor: appBarFg,
-        surfaceTintColor: Colors.transparent,
+        title: const Text('Jobs by Continent'),
         centerTitle: true,
+        backgroundColor: isDark ? cs.surface : cs.primary,
+        foregroundColor: isDark ? cs.onSurface : cs.onPrimary,
+        elevation: 0,
       ),
-      body: continentsAsync.when(
-        loading: () => _buildShimmerGrid(theme),
-        error: (err, _) {
-          final errorMessage = err.toString();
-          final isTimeout = errorMessage.contains('timeout');
+      body: SafeArea(
+        child: continentsAsync.when(
+          loading: () => _buildShimmerGrid(theme),
+          error: (err, _) => _buildErrorState(
+            err.toString(),
+            onRetry: _retry,
+            cs: cs,
+            tt: tt,
+          ),
+          data: (continents) {
+            if (continents.isEmpty) {
+              return _buildEmptyState(cs, tt);
+            }
 
-          if (isTimeout) {
-            return TimeoutWidget(
-              onRetry: () => ref.refresh(workAbroadJobsControllerProvider),
-            );
-          }
-
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline, size: 48, color: cs.error),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Failed to load continents.\n$errorMessage',
-                    textAlign: TextAlign.center,
-                    style: tt.bodyLarge?.copyWith(color: cs.onSurface),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: () => ref.refresh(workAbroadJobsControllerProvider),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-        data: (continents) {
-          if (continents.isEmpty) {
-            return Center(
-              child: Text(
-                'No continents available.',
-                style: tt.bodyLarge?.copyWith(color: cs.onSurface.withOpacity(.7)),
-              ),
-            );
-          }
-
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: AnimationLimiter(
-              child: WaterfallFlow.builder(
-                gridDelegate: const SliverWaterfallFlowDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: continents.length,
-                itemBuilder: (context, index) {
-                  final continent = continents[index];
-                  return AnimationConfiguration.staggeredGrid(
-                    position: index,
-                    columnCount: 2,
-                    duration: const Duration(milliseconds: 500),
-                    child: ScaleAnimation(
-                      curve: Curves.easeInOutBack,
-                      child: FadeInAnimation(
-                        child: _buildContinentCard(continent, theme, context),
-                      ),
+            return RefreshIndicator(
+              onRefresh: () async => _retry(),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: AnimationLimiter(
+                  child: WaterfallFlow.builder(
+                    gridDelegate: const SliverWaterfallFlowDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
                     ),
-                  );
-                },
+                    itemCount: continents.length,
+                    itemBuilder: (context, index) {
+                      final continent = continents[index];
+                      return AnimationConfiguration.staggeredGrid(
+                        position: index,
+                        columnCount: 2,
+                        duration: const Duration(milliseconds: 400),
+                        child: ScaleAnimation(
+                          child: FadeInAnimation(
+                            child: _buildContinentCard(context, theme, continent),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildContinentCard(
-      JobContinentModel continent,
-      ThemeData theme,
       BuildContext context,
+      ThemeData theme,
+      JobContinentModel continent,
       ) {
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    // Blue accents in light; lighter/legible accents in dark
-    final accent = isDark ? cs.onSurface : cs.primary;
-    final borderColor = cs.outlineVariant;
 
     return Hero(
-      tag: 'continent-${continent.name}',
+      tag: 'continent-${continent.id}',
       child: GestureDetector(
         onTap: () {
           context.pushNamed(
-            'jobs-by-continent',
-            pathParameters: {
-              'continentId': continent.id.toString(),
-              'continentName': continent.name,
-            },
+            'work-abroad-jobs-by-continent',
+            pathParameters: {'id': continent.id.toString()},
+            queryParameters: {'name': continent.name},
           );
         },
         child: Container(
-          height: fixedCardHeight,
+          height: _cardHeight,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: cs.surface,
-            border: Border.all(color: borderColor, width: 1.4),
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: cs.outlineVariant, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: cs.shadow.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(LucideIcons.mapPin, color: accent, size: 24),
-              const SizedBox(height: 12),
+              Icon(Icons.public_rounded, color: cs.primary, size: 26),
+              const SizedBox(height: 10),
               Text(
                 continent.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: tt.titleMedium?.copyWith(
-                  color: accent,
                   fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${continent.jobsCount ?? 0} jobs available',
-                style: tt.bodyMedium?.copyWith(
-                  color: cs.onSurface.withOpacity(0.7),
+                  color: cs.onSurface,
                 ),
               ),
               const Spacer(),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Explore',
-                    style: tt.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: accent,
+                  Expanded(
+                    child: Text(
+                      '${continent.jobsCount ?? 0} jobs',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                     ),
                   ),
-                  Icon(Icons.arrow_forward, size: 18, color: accent),
+                  const SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: cs.primary),
                 ],
               ),
+
             ],
           ),
         ),
@@ -205,18 +166,62 @@ class ContinentsScreen extends ConsumerWidget {
         itemCount: 6,
         itemBuilder: (_, __) {
           return Shimmer.fromColors(
-            baseColor: cs.outlineVariant.withOpacity(0.30),
-            highlightColor: cs.outlineVariant.withOpacity(0.10),
+            baseColor: cs.outlineVariant.withOpacity(0.3),
+            highlightColor: cs.outlineVariant.withOpacity(0.1),
             child: Container(
-              height: fixedCardHeight,
+              height: _cardHeight,
               decoration: BoxDecoration(
                 color: cs.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: cs.outlineVariant),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildErrorState(
+      String message, {
+        required VoidCallback onRetry,
+        required ColorScheme cs,
+        required TextTheme tt,
+      }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, color: cs.error, size: 50),
+            const SizedBox(height: 12),
+            Text('Failed to load continents.', style: tt.titleMedium?.copyWith(color: cs.error)),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center, style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(ColorScheme cs, TextTheme tt) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 16),
+          Text(
+            'No continents available yet.',
+            style: tt.bodyLarge?.copyWith(color: cs.onSurface.withOpacity(0.6)),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

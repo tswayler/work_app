@@ -5,7 +5,6 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../auth/auth_provider.dart';
-import '../../providers/auth_provider.dart'; // ✅ use new persistent provider
 import '../../profile_screens/about_me/skills_interests_screen.dart';
 import '../../providers/recommended_jobs_provider.dart';
 import '../../providers/saved_jobs_provider.dart';

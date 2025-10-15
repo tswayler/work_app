@@ -1,86 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:lottie/lottie.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:waterfall_flow/waterfall_flow.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 import '../../models/job_category_model.dart';
 import '../../providers/work_abroad_job_category_provider.dart';
-import '../widgets/timeout_widget.dart';
 
+/// ✅ This name must match what your router imports/uses.
 class WorkAbroadCategoryScreen extends ConsumerWidget {
   const WorkAbroadCategoryScreen({super.key});
 
-  static const double fixedCardHeight = 180.0;
+  static const double _cardHeight = 160;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categoriesAsync = ref.watch(workAbroadJobCategoryProvider);
+    final asyncCategories = ref.watch(workAbroadJobCategoryProvider);
 
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final appBarBg = isDark ? cs.surface : cs.primary;
-    final appBarFg = isDark ? cs.onSurface : cs.onPrimary;
-
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text('Jobs by Category', style: tt.titleLarge?.copyWith(color: appBarFg)),
-        backgroundColor: appBarBg,
-        foregroundColor: appBarFg,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        title: const Text('Job Categories'),
         centerTitle: true,
+        backgroundColor: isDark ? cs.surface : cs.primary,
+        foregroundColor: isDark ? cs.onSurface : cs.onPrimary,
+        elevation: 0,
       ),
-      body: categoriesAsync.when(
+      body: asyncCategories.when(
         loading: () => _buildShimmerGrid(theme),
-        error: (err, stack) {
-          final message = err.toString();
-          final isTimeout = message.contains('timeout');
-
-          if (isTimeout) {
-            return TimeoutWidget(
-              onRetry: () => ref.refresh(workAbroadJobCategoryProvider),
-            );
-          }
-
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline, size: 48, color: cs.error),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Failed to load categories.\n$message',
-                    textAlign: TextAlign.center,
-                    style: tt.bodyLarge?.copyWith(color: cs.onSurface),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: () => ref.refresh(workAbroadJobCategoryProvider),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+        error: (err, _) => _buildErrorState(err.toString(), ref, cs, tt),
         data: (categories) {
           if (categories.isEmpty) {
-            return Center(
-              child: Text(
-                'No categories available right now.',
-                style: tt.bodyLarge?.copyWith(color: cs.onSurface.withOpacity(.7)),
-              ),
-            );
+            return _buildEmptyState(cs, tt);
           }
 
           return Padding(
@@ -98,11 +56,10 @@ class WorkAbroadCategoryScreen extends ConsumerWidget {
                   return AnimationConfiguration.staggeredGrid(
                     position: index,
                     columnCount: 2,
-                    duration: const Duration(milliseconds: 500),
+                    duration: const Duration(milliseconds: 400),
                     child: ScaleAnimation(
-                      curve: Curves.easeInOutBack,
                       child: FadeInAnimation(
-                        child: _buildCategoryCard(category, theme, context),
+                        child: _buildCategoryCard(context, theme, category),
                       ),
                     ),
                   );
@@ -115,80 +72,76 @@ class WorkAbroadCategoryScreen extends ConsumerWidget {
     );
   }
 
+  /// 🧩 Category Card
   Widget _buildCategoryCard(
-      JobCategoryModel category,
-      ThemeData theme,
       BuildContext context,
+      ThemeData theme,
+      JobCategoryModel category,
       ) {
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
 
-    // Blue accents in light; lighter/legible accents in dark
-    final accent = isDark ? cs.onSurface : cs.primary;
-    final heroTag = 'category-${category.name}';
-
-    return GestureDetector(
-      onTap: () {
-        context.push(
-          '/work-abroad/jobs/category/${category.id}?name=${Uri.encodeComponent(category.name)}',
-        );
-      },
-      child: Container(
-        height: fixedCardHeight,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: cs.surface,
-          border: Border.all(color: cs.outlineVariant, width: 1.4),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(_pickCategoryIcon(category.name), color: accent, size: 26),
-            const SizedBox(height: 12),
-            Hero(
-              tag: heroTag,
-              child: Material(
-                color: Colors.transparent,
-                child: Text(
-                  category.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: accent,
-                  ),
+    return Hero(
+      tag: 'category-${category.id}',
+      child: GestureDetector(
+        onTap: () {
+          // ✅ Matches your router name & params:
+          // name: 'work-abroad-jobs-by-category'
+          // path: /work-abroad/jobs/category/:id
+          context.pushNamed(
+            'work-abroad-jobs-by-category',
+            pathParameters: {'id': category.id.toString()},
+            queryParameters: {'name': category.name},
+          );
+        },
+        child: Container(
+          height: _cardHeight,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: cs.outlineVariant, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: cs.shadow.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.work_outline_rounded, color: cs.primary, size: 24),
+              const SizedBox(height: 10),
+              Text(
+                category.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tt.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: cs.onSurface,
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${category.jobsCount ?? 0} jobs available',
-              style: tt.bodyMedium?.copyWith(
-                color: cs.onSurface.withOpacity(0.7),
-              ),
-            ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Explore',
-                  style: tt.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: accent,
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${category.jobsCount ?? 0} jobs',
+                    style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
-                ),
-                Icon(Icons.arrow_forward, size: 18, color: accent),
-              ],
-            ),
-          ],
+                  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: cs.primary),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  /// 💫 Loading shimmer grid
   Widget _buildShimmerGrid(ThemeData theme) {
     final cs = theme.colorScheme;
     return Padding(
@@ -205,11 +158,10 @@ class WorkAbroadCategoryScreen extends ConsumerWidget {
             baseColor: cs.outlineVariant.withOpacity(0.3),
             highlightColor: cs.outlineVariant.withOpacity(0.1),
             child: Container(
-              height: fixedCardHeight,
+              height: _cardHeight,
               decoration: BoxDecoration(
                 color: cs.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: cs.outlineVariant),
               ),
             ),
           );
@@ -218,24 +170,55 @@ class WorkAbroadCategoryScreen extends ConsumerWidget {
     );
   }
 
-  IconData _pickCategoryIcon(String name) {
-    switch (name.toLowerCase()) {
-      case 'healthcare':
-        return LucideIcons.heartPulse;
-      case 'it & software':
-        return LucideIcons.laptop;
-      case 'construction':
-        return LucideIcons.hammer;
-      case 'logistics':
-        return LucideIcons.truck;
-      case 'education':
-        return LucideIcons.bookOpen;
-      case 'hospitality':
-        return LucideIcons.hotel;
-      case 'engineering':
-        return LucideIcons.settings2;
-      default:
-        return LucideIcons.briefcase;
-    }
+  /// ⚠️ Error state
+  Widget _buildErrorState(
+      String message,
+      WidgetRef ref,
+      ColorScheme cs,
+      TextTheme tt,
+      ) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, color: cs.error, size: 50),
+            const SizedBox(height: 12),
+            Text('Failed to load categories.', style: tt.titleMedium?.copyWith(color: cs.error)),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () => ref.refresh(workAbroadJobCategoryProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 🧺 Empty state
+  Widget _buildEmptyState(ColorScheme cs, TextTheme tt) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Lottie.asset('assets/animations/not_found.json', height: 200),
+          const SizedBox(height: 16),
+          Text(
+            'No categories available yet.',
+            style: tt.bodyLarge?.copyWith(color: cs.onSurface.withOpacity(0.6)),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
   }
 }

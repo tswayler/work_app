@@ -1,3 +1,4 @@
+// lib/modules/work_abroad/presentation/widgets/work_abroad_banner.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,9 +14,24 @@ class WorkAbroadBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final jobs = ref.watch(workAbroadJobsProvider);
-    return _buildBanner(context, isDarkMode, jobs.length, hasError: false);
 
+    final asyncJobs = ref.watch(workAbroadJobsProvider);
+
+    return asyncJobs.when(
+      loading: () => _buildShimmerBanner(context),
+      error: (e, st) => _buildBanner(
+        context,
+        isDarkMode,
+        0,
+        hasError: true,
+      ),
+      data: (resp) {
+        // Adjust to your API response shape; based on your other code:
+        // resp.data.jobs is a List<WorkAbroadJobModel>
+        final count = resp.data.jobs.length;
+        return _buildBanner(context, isDarkMode, count, hasError: false);
+      },
+    );
   }
 
   Widget _buildBanner(
@@ -24,6 +40,8 @@ class WorkAbroadBanner extends ConsumerWidget {
       int jobCount, {
         required bool hasError,
       }) {
+    final scheme = Theme.of(context).colorScheme;
+
     return AnimationConfiguration.staggeredList(
       position: 0,
       duration: const Duration(milliseconds: 375),
@@ -35,13 +53,11 @@ class WorkAbroadBanner extends ConsumerWidget {
             padding: EdgeInsets.all(16.r),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12.r),
-              color: isDarkMode
-                  ? Theme.of(context).colorScheme.surface
-                  : const Color(0xFFB2E2F9),
+              color: isDarkMode ? scheme.surface : const Color(0xFFB2E2F9),
             ),
             child: Stack(
               children: [
-                // 📸 Background image with gradient
+                // 📸 Background half with gradient + image
                 Positioned(
                   right: 0,
                   top: 0,

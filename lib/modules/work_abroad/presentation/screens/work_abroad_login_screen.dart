@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:toastification/toastification.dart'; // ← toastification
 import '../../providers/auth_provider.dart';
 
 class WorkAbroadLoginScreen extends ConsumerStatefulWidget {
@@ -16,9 +18,9 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _identifierController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _phoneController = TextEditingController();
+
   bool _isLoading = false;
-  bool _obscurePassword = true;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -36,7 +38,7 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
   @override
   void dispose() {
     _identifierController.dispose();
-    _passwordController.dispose();
+    _phoneController.dispose();
     _animationController.dispose();
     super.dispose();
   }
@@ -54,34 +56,51 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
 
     setState(() => _isLoading = true);
 
-    final identifier = _identifierController.text.trim();
-    final password = _passwordController.text.trim();
+    final identifier = _identifierController.text.trim(); // email OR registration code
+    final phone = _phoneController.text.trim();           // phone acts as password
 
-    final success = await ref.read(authProvider.notifier).login(identifier, password);
+    try {
+      final success = await ref.read(authProvider.notifier).login(identifier, phone);
 
-    setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() => _isLoading = false);
 
-    if (!mounted) return;
+      if (success) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.success,
+          title: const Text('Login successful'),
+          autoCloseDuration: const Duration(seconds: 3),
+          alignment: Alignment.topCenter,
+        );
 
-    final messenger = ScaffoldMessenger.of(context);
+        await Future.delayed(const Duration(milliseconds: 800));
+        if (mounted) context.go('/work-abroad/home');
+      } else {
+        // Should rarely happen since provider throws on failure,
+        // but keep a friendly fallback:
+        toastification.show(
+          context: context,
+          type: ToastificationType.error,
+          title: const Text('Invalid identifier or phone number'),
+          autoCloseDuration: const Duration(seconds: 4),
+          alignment: Alignment.topCenter,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
 
-    if (success) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('✅ Login successful'),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        title: Text(
+          e.toString().replaceFirst('Exception: ', '').trim(),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
         ),
-      );
-      await Future.delayed(const Duration(milliseconds: 800));
-      context.go('/work-abroad/home');
-    } else {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('❌ Invalid email/phone or password'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
+        autoCloseDuration: const Duration(seconds: 4),
+        alignment: Alignment.topCenter,
       );
     }
   }
@@ -99,7 +118,7 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           color: color.primary,
-          onPressed: () => context.pop(), // ✅ Back navigation
+          onPressed: () => context.pop(),
         ),
       ),
       body: SafeArea(
@@ -156,7 +175,7 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
                         child: child,
                       ),
                       child: Text(
-                        "Log in with your phone/email and password",
+                        "Log in with your email or registration code, and your phone number.",
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontSize: 14.sp,
@@ -166,12 +185,13 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
                     ),
                     SizedBox(height: 32.h),
 
+                    // Identifier: email OR registration code
                     _buildAnimatedField(
                       delay: 1200,
                       child: TextFormField(
                         controller: _identifierController,
                         decoration: InputDecoration(
-                          labelText: 'Phone Number or Email',
+                          labelText: 'Email or Registration Code',
                           prefixIcon: const Icon(Icons.person),
                           filled: true,
                           fillColor: color.surface,
@@ -181,37 +201,37 @@ class _WorkAbroadLoginScreenState extends ConsumerState<WorkAbroadLoginScreen>
                         ),
                         keyboardType: TextInputType.emailAddress,
                         validator: (value) => value == null || value.isEmpty
-                            ? 'Enter your phone or email'
+                            ? 'Enter your email or registration code'
                             : null,
                       ),
                     ),
                     SizedBox(height: 20.h),
 
+                    // Phone: acts like password (digits only)
                     _buildAnimatedField(
                       delay: 1400,
                       child: TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                         decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                            ),
-                            onPressed: () => setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            }),
-                          ),
+                          labelText: 'Phone Number',
+                          prefixIcon: const Icon(Icons.phone),
                           filled: true,
                           fillColor: color.surface,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
                           ),
                         ),
-                        validator: (value) => value == null || value.isEmpty
-                            ? 'Enter your password'
-                            : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Enter your phone number';
+                          }
+                          if (value.replaceAll(RegExp(r'[^0-9]'), '').length < 9) {
+                            return 'Enter a valid phone number';
+                          }
+                          return null;
+                        },
                       ),
                     ),
                     SizedBox(height: 32.h),

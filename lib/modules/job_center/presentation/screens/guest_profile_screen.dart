@@ -4,9 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
-
 import '../../auth/auth_provider.dart';
-import '../../providers/auth_provider.dart'; // ✅ unified Job Center auth provider
+
 
 class GuestProfileScreen extends ConsumerWidget {
   const GuestProfileScreen({super.key});
@@ -131,7 +130,7 @@ class GuestProfileScreen extends ConsumerWidget {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: () => context.push('/job-center/login'),
+                          onPressed: () => context.push('/jobcenter/login'),
                           style: FilledButton.styleFrom(
                             backgroundColor: cs.primary,
                             foregroundColor: cs.onPrimary,

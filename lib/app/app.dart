@@ -7,13 +7,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'router/app_router.dart';
 import '../modules/job_center/providers/connectivity_listener.dart';
+import '../modules/work_abroad/theme/work_abroad_theme.dart'; // ✅ import your theme
 
 class App extends ConsumerWidget {
   const App({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Watch the router
     final router = ref.watch(routerProvider);
 
     final currentMode = AdaptiveTheme.of(context).mode;
@@ -31,11 +31,16 @@ class App extends ConsumerWidget {
           title: 'Project Alpha',
           routerConfig: router,
           debugShowCheckedModeBanner: false,
+
+          // ✅ Attach your WorkAbroadTheme here
+          theme: WorkAbroadTheme.lightTheme,
+          darkTheme: WorkAbroadTheme.darkTheme,
           themeMode: currentMode == AdaptiveThemeMode.light
               ? ThemeMode.light
               : currentMode == AdaptiveThemeMode.dark
               ? ThemeMode.dark
               : ThemeMode.system,
+
           builder: EasyLoading.init(
             builder: (context, child) {
               return ConnectivityListener(

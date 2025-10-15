@@ -1,6 +1,6 @@
 // lib/modules/work_abroad/notifications/widgets/notification_details_sheet.dart
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'; // ✅ to use ThemeData + colors
+import 'package:flutter/material.dart';
 import '../models/work_abroad_notifications.dart';
 
 class NotificationDetailsSheet extends StatelessWidget {
@@ -17,15 +17,14 @@ class NotificationDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenH = MediaQuery.of(context).size.height;
 
-    // ✅ Grab colors & text styles from WorkAbroadTheme
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final text = theme.textTheme;
 
-    // 🔹 Build entries manually instead of using FixedTimeline
+    // 🔹 Timeline entries
     final entries = <_TimelineEntry>[
       _TimelineEntry(
-        color: cs.outline, // brand-consistent grey
+        color: cs.primary,
         icon: Icons.access_time_rounded,
         label: "Received",
         value: formatTimestamp(notification.timestamp),
@@ -61,12 +60,12 @@ class NotificationDetailsSheet extends StatelessWidget {
     }
 
     return CupertinoPopupSurface(
-      isSurfacePainted: true,
+      isSurfacePainted: false,
       child: Container(
-        constraints: BoxConstraints(maxHeight: screenH * 0.5),
+        constraints: BoxConstraints(maxHeight: screenH * 0.65),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: theme.scaffoldBackgroundColor,
+          color: cs.surface, // ✅ Always use themed surface
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(28),
           ),
@@ -76,39 +75,51 @@ class NotificationDetailsSheet extends StatelessWidget {
           children: [
             // 🔹 Drag handle
             Container(
-              width: 40,
-              height: 5,
+              width: 60,
+              height: 6,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: cs.outlineVariant,
-                borderRadius: BorderRadius.circular(2.5),
+                color: cs.onSurface.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
 
-            // 🔹 Custom left-aligned list
+            // 🔹 Timeline list
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
+                physics: const BouncingScrollPhysics(),
                 itemCount: entries.length,
                 separatorBuilder: (_, __) => Divider(
                   color: cs.outlineVariant,
-                  height: 16,
+                  height: 20,
                 ),
                 itemBuilder: (_, index) {
                   final e = entries[index];
+                  final isFirst = index == 0;
+
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Dot + icon
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: e.color.withOpacity(0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(e.icon, size: 16, color: e.color),
+                      // Dot + connector line
+                      Column(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: e.color.withOpacity(0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(e.icon, size: 18, color: e.color),
+                          ),
+                          if (index != entries.length - 1)
+                            Container(
+                              width: 2,
+                              height: 32,
+                              color: cs.outlineVariant,
+                            ),
+                        ],
                       ),
                       const SizedBox(width: 12),
 
@@ -119,18 +130,19 @@ class NotificationDetailsSheet extends StatelessWidget {
                           children: [
                             Text(
                               e.label.toUpperCase(),
-                              style: text.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: cs.outline,
-                                letterSpacing: 0.5,
-                              ),
+                              style: isFirst
+                                  ? text.labelSmall?.copyWith(
+                                color: cs.onSurface.withOpacity(0.7),
+                              )
+                                  : text.labelLarge,
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              e.value,
-                              style: text.bodyMedium?.copyWith(
-                                color: cs.onSurface,
-                                fontSize: 16,
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(
+                                e.value,
+                                key: ValueKey(e.value),
+                                style: text.bodyLarge,
                               ),
                             ),
                           ],
@@ -142,22 +154,19 @@ class NotificationDetailsSheet extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
-            // 🔹 Close button (uses themed FilledButton)
+            // 🔹 Close button (primary color)
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(context),
+              child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: cs.primary,
                   foregroundColor: cs.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
                 ),
-                child: const Text("Close"),
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close),
+                label: const Text("Close"),
               ),
             ),
           ],

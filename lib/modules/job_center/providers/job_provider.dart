@@ -141,3 +141,8 @@ final jobByIdProvider = Provider.family<Job?, String>((ref, jobId) {
   }
   return null;
 });
+
+/// ✅ Total job count extension
+extension JobCountExtension on JobState {
+  int get totalJobs => jobs.values.fold(0, (sum, list) => sum + list.length);
+}

@@ -23,7 +23,6 @@ import '../../modules/job_center/presentation/screens/guest_profile_screen.dart'
 import '../../modules/job_center/presentation/screens/user_profile_screen.dart';
 import '../../modules/job_center/presentation/widgets/bottom_tab_navigation.dart';
 import '../../modules/job_center/models/job_model.dart';
-import '../../modules/job_center/auth/auth_state_notifier.dart';
 import '../../modules/job_center/job_description/job_description_screen.dart';
 import '../../modules/job_center/providers/job_provider.dart' show jobByIdProvider;
 

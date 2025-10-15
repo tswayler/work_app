@@ -8,7 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/jc_support_issues.dart';
 import '../../providers/jc_support_provider.dart';
 import '../../theme/job_center_colors.dart';
-import '../../theme/job_center_text_styles.dart';
+
 
 class JCIssueSelectionSheet extends ConsumerWidget {
   const JCIssueSelectionSheet({super.key});

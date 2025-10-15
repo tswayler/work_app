@@ -3,7 +3,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../theme/work_abroad_theme.dart';
 
 class AppliedJobCard extends StatelessWidget {
   final String jobTitle;
@@ -11,12 +10,20 @@ class AppliedJobCard extends StatelessWidget {
   final String location;
   final String status;
   final DateTime? appliedDate;
+
   final VoidCallback onTap;
   final VoidCallback? onWithdraw;
+
   final bool isLoading;
+
+  /// If true, the card shows a pending-withdrawal note and disables Withdraw.
   final bool isPendingWithdrawal;
+
+  /// Optional custom label for the pending-withdrawal row.
   final String? pendingLabel;
-  final String? logoUrl;
+
+  /// When provided and in the future, we’ll render “Withdrawal pending — X left”.
+  final DateTime? withdrawPendingUntil;
 
   const AppliedJobCard({
     super.key,
@@ -30,25 +37,51 @@ class AppliedJobCard extends StatelessWidget {
     this.isLoading = false,
     this.isPendingWithdrawal = false,
     this.pendingLabel,
-    this.logoUrl,
+    this.withdrawPendingUntil,
   });
 
-  /// Format applied date
-  String getRelativeDate(DateTime date) {
+  /// Format relative time for the applied date.
+  String _relativeApplied(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (diff.inDays == 0) return 'Today';
+    if (diff.inDays <= 0) return 'Today';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
-    return '${(diff.inDays / 7).floor()} weeks ago';
+    final w = (diff.inDays / 7).floor();
+    return '$w ${w == 1 ? 'week' : 'weeks'} ago';
+  }
+
+  /// Format time remaining for withdraw grace period.
+  String? _timeLeftUntil(DateTime? until) {
+    if (until == null) return null;
+    final now = DateTime.now();
+    if (!until.isAfter(now)) return null;
+    final diff = until.difference(now);
+    if (diff.inMinutes >= 1) {
+      final m = diff.inMinutes;
+      final s = diff.inSeconds % 60;
+      return '$m min${m == 1 ? '' : 's'} ${s}s left';
+    }
+    return '${diff.inSeconds}s left';
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+
     final applied = appliedDate ?? DateTime.now();
     final pillColors = _statusColors(context, status);
+
+    // Safe text
+    final safeTitle = (jobTitle).trim().isEmpty ? 'Unknown Job' : jobTitle.trim();
+    final safeCompany = (companyName).trim().isEmpty ? 'Unknown Company' : companyName.trim();
+    final safeLocation = (location).trim().isEmpty ? 'N/A' : location.trim();
+
+    // Pending withdrawal label (auto or custom)
+    final autoLeft = _timeLeftUntil(withdrawPendingUntil);
+    final pendingText = pendingLabel ??
+        (autoLeft != null ? 'Withdrawal pending — $autoLeft' : 'Withdrawal pending');
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -64,7 +97,7 @@ class AppliedJobCard extends StatelessWidget {
             : Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header with logo + title + company
+            // Header with avatar + title + company
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -73,16 +106,7 @@ class AppliedJobCard extends StatelessWidget {
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: cs.surfaceContainerHighest,
-                    backgroundImage: logoUrl != null &&
-                        logoUrl!.isNotEmpty &&
-                        (logoUrl!.startsWith('http') ||
-                            logoUrl!.startsWith('https'))
-                        ? NetworkImage(logoUrl!)
-                        : null,
-                    child: (logoUrl == null || logoUrl!.isEmpty)
-                        ? Icon(Icons.work_outline,
-                        color: cs.primary, size: 28)
-                        : null,
+                    child: Icon(Icons.work_outline, color: cs.primary, size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -90,23 +114,25 @@ class AppliedJobCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          jobTitle,
+                          safeTitle,
                           style: tt.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
                           ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          companyName,
-                          style: tt.bodyMedium
-                              ?.copyWith(color: cs.onSurfaceVariant),
+                          safeCompany,
+                          style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Applied ${getRelativeDate(applied)}',
-                          style: tt.bodySmall
-                              ?.copyWith(color: cs.onSurfaceVariant),
+                          'Applied ${_relativeApplied(applied)}',
+                          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -119,14 +145,12 @@ class AppliedJobCard extends StatelessWidget {
 
             // Meta chips row
             Padding(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _MetaChip(
-                      icon: Icons.place_outlined, label: location),
+                  _MetaChip(icon: Icons.place_outlined, label: safeLocation),
                   _MetaChip(
                     icon: Icons.label_important_outline,
                     label: status,
@@ -138,31 +162,29 @@ class AppliedJobCard extends StatelessWidget {
             ),
 
             // Pending withdrawal note
-            if (isPendingWithdrawal) Padding(
-              padding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.timer_outlined,
-                      size: 16, color: cs.secondary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      pendingLabel ?? 'Withdrawing… (2 min grace)',
-                      style: tt.bodySmall?.copyWith(
-                        color: cs.secondary,
-                        fontStyle: FontStyle.italic,
+            if (isPendingWithdrawal && (pendingText.isNotEmpty))
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.timer_outlined, size: 16, color: cs.secondary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        pendingText,
+                        style: tt.bodySmall?.copyWith(
+                          color: cs.secondary,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
             // Footer with frosted glass effect
             ClipRRect(
-              borderRadius:
-              const BorderRadius.vertical(bottom: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Container(
@@ -173,11 +195,8 @@ class AppliedJobCard extends StatelessWidget {
                     children: [
                       if (onWithdraw != null)
                         TextButton(
-                          onPressed:
-                          isPendingWithdrawal ? null : onWithdraw,
-                          style: TextButton.styleFrom(
-                            foregroundColor: cs.error,
-                          ),
+                          onPressed: isPendingWithdrawal ? null : onWithdraw,
+                          style: TextButton.styleFrom(foregroundColor: cs.error),
                           child: const Text("Withdraw"),
                         ),
                       const SizedBox(width: 8),
@@ -186,16 +205,14 @@ class AppliedJobCard extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: cs.primary,
                           foregroundColor: cs.onPrimary,
-                          padding:
-                          const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(24),
                           ),
                         ),
                         child: const Text(
                           "View Details",
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16),
+                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                         ),
                       ),
                     ],
@@ -270,6 +287,8 @@ class _MetaChip extends StatelessWidget {
       backgroundColor: bg ?? cs.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       labelStyle: TextStyle(color: fg ?? cs.onSurface),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      side: BorderSide(color: cs.outlineVariant.withOpacity(0.5)),
     );
   }
 }

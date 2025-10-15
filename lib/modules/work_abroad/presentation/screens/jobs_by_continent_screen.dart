@@ -1,10 +1,10 @@
-// lib/modules/work_abroad/presentation/screens/jobs_by_continent_screen.dart
-
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 
+import '../../models/jobs/work_abroad_job_model.dart';
 import '../../providers/work_abroad_jobs_provider.dart';
 import '../widgets/job_card.dart';
 
@@ -20,8 +20,7 @@ class JobsByContinentScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // ✅ jobsByContinentProvider already returns a List<WorkAbroadJobModel>
-    final jobs = ref.watch(jobsByContinentProvider(continentId));
+    final asyncJobs = ref.watch(jobsByContinentProvider(continentId));
 
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
@@ -34,45 +33,39 @@ class JobsByContinentScreen extends ConsumerWidget {
         slivers: [
           _buildHeader(continentName, tt, cs, isDark),
 
-          if (jobs.isEmpty)
-            _buildEmptyState(tt, cs)
-          else
-            SliverPadding(
-              padding: const EdgeInsets.all(16),
-              sliver: SliverList.separated(
-                itemCount: jobs.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final job = jobs[index];
+          asyncJobs.when(
+            loading: () => _buildLoadingState(cs),
+            error: (err, _) => _buildErrorState(err.toString(), tt, cs, ref),
+            data: (response) {
+              final List<WorkAbroadJobModel> jobs = response.data.jobs;
 
-                  return JobCard(
-                    jobId: job.id, // ✅ int not String
-                    jobTitle: job.title,
-                    companyName: job.companyName,
-                    location: [
-                      job.country,
-                      if ((job.region ?? '').isNotEmpty) job.region!,
-                    ].where((s) => s.trim().isNotEmpty).join(', '),
-                    salary: job.salary ?? 'Salary not specified',
-                    category: job.categoryName ?? job.categoryId.toString(),
-                    ageRange: job.ageRange ?? 'N/A',
-                    summary: job.summary ?? 'No summary provided',
-                    datePosted: job.postedDate,
-                    expirationDate: job.expirationDate,
-                    logoUrl: job.logoUrl ?? '',
-                    isLoading: false,
-                    onTap: () =>
-                        context.push('/work-abroad/job/${job.id}', extra: job),
-                  );
-                },
-              ),
-            ),
+              if (jobs.isEmpty) {
+                return _buildEmptyState(tt, cs);
+              }
+
+              return SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverList.separated(
+                  itemCount: jobs.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final job = jobs[index];
+                    return JobCard(
+                      job: job,
+                      onTap: () => context.push('/work-abroad/job/${job.id}', extra: job),
+                    );
+                  },
+
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
-  /// Header with theme-aware gradient and legible foreground.
+  /// 🌍 Header with gradient and animation
   SliverAppBar _buildHeader(
       String continent,
       TextTheme tt,
@@ -81,18 +74,12 @@ class JobsByContinentScreen extends ConsumerWidget {
       ) {
     final gradient = isDark
         ? LinearGradient(
-      colors: [
-        const Color(0xFF0D2A52), // deep navy
-        cs.surface,
-      ],
+      colors: [const Color(0xFF0D2A52), cs.surface],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     )
         : LinearGradient(
-      colors: [
-        cs.primary.withOpacity(0.20),
-        cs.primary,
-      ],
+      colors: [cs.primary.withOpacity(0.20), cs.primary],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     );
@@ -119,14 +106,16 @@ class JobsByContinentScreen extends ConsumerWidget {
                   flex: 2,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 20),
-                    child: Text(
+                    child: AutoSizeText(
                       continent,
-                      maxLines: 2,
+                      maxLines: 1,
+                      minFontSize: 18,
+                      maxFontSize: 30,
                       overflow: TextOverflow.ellipsis,
                       style: tt.headlineLarge?.copyWith(
                         color: fgColor,
                         fontWeight: FontWeight.w800,
-                        fontSize: 36,
+                        fontSize: 30,
                       ),
                     ),
                   ),
@@ -149,7 +138,7 @@ class JobsByContinentScreen extends ConsumerWidget {
     );
   }
 
-  /// Empty state when no jobs exist for this continent
+  /// 🧭 Empty state
   SliverFillRemaining _buildEmptyState(TextTheme tt, ColorScheme cs) {
     return SliverFillRemaining(
       hasScrollBody: false,
@@ -157,7 +146,7 @@ class JobsByContinentScreen extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Lottie.asset('assets/animations/empty.json', height: 200),
+            Lottie.asset('assets/animations/not_found.json', height: 200),
             const SizedBox(height: 16),
             Text(
               'No jobs available in this continent yet.',
@@ -165,6 +154,54 @@ class JobsByContinentScreen extends ConsumerWidget {
               style: tt.bodyLarge?.copyWith(
                 color: cs.onSurface.withOpacity(0.6),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 💫 Loading state
+  SliverFillRemaining _buildLoadingState(ColorScheme cs) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: CircularProgressIndicator(color: cs.primary),
+      ),
+    );
+  }
+
+  /// ⚠️ Error state
+  SliverFillRemaining _buildErrorState(
+      String message,
+      TextTheme tt,
+      ColorScheme cs,
+      WidgetRef ref,
+      ) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, color: cs.error, size: 50),
+            const SizedBox(height: 12),
+            Text(
+              'Failed to load jobs.',
+              style: tt.titleMedium?.copyWith(color: cs.error),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () =>
+                  ref.refresh(jobsByContinentProvider(continentId)),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
             ),
           ],
         ),

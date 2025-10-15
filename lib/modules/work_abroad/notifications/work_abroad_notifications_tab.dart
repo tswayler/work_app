@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:timelines_plus/timelines_plus.dart';
 import '../models/work_abroad_notifications.dart';
 import '../providers/work_abroad_notifications_provider.dart';
 import 'notification_details_sheet.dart';

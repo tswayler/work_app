@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../models/work_abroad_job_model.dart'; // ✅ your actual model
+import '../models/jobs/work_abroad_job_model.dart'; // ✅ your actual model
 
 Future<List<WorkAbroadJobModel>> searchJobs(String query) async {
   final response = await http.get(

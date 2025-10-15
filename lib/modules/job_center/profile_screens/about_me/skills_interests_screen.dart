@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../presentation/widgets/skills_interests_add_button.dart';
-import '../../providers/predefined_skills_provider.dart';
+import '../../providers/dynamic_skills_provider.dart';
 import '../../providers/skills_interests_provider.dart';
 import '../../models/skills_interest.dart';
 
@@ -12,8 +12,8 @@ class SkillsInterestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userSkills = ref.watch(skillsInterestsProvider);
-    final predefinedSkillsMap = ref.watch(predefinedSkillsProvider);
+    final userSkills = ref.watch(skillsInterestsProvider); // 👈 selected
+    final availableSkillsMap = ref.watch(dynamicSkillsProvider); // 👈 all possible
 
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -37,17 +37,9 @@ class SkillsInterestsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
         children: [
-          ...predefinedSkillsMap.entries.map((entry) {
+          ...availableSkillsMap.entries.map((entry) {
             final category = entry.key;
             final skills = entry.value;
-
-            // Sort: selected first
-            final sortedSkills = [...skills];
-            sortedSkills.sort((a, b) {
-              final aSelected = userSkills.any((u) => u.title == a.title && u.isPredefined);
-              final bSelected = userSkills.any((u) => u.title == b.title && u.isPredefined);
-              return bSelected ? 1 : (aSelected ? -1 : 0);
-            });
 
             return _SectionCard(
               title: category,
@@ -55,8 +47,8 @@ class SkillsInterestsScreen extends ConsumerWidget {
                 Wrap(
                   spacing: 10,
                   runSpacing: 12,
-                  children: sortedSkills.map((skill) {
-                    final isSelected = userSkills.any((u) => u.title == skill.title && u.isPredefined);
+                  children: skills.map((skill) {
+                    final isSelected = userSkills.any((u) => u.title == skill.title);
 
                     return _SkillChoiceChip(
                       label: skill.title,
@@ -96,7 +88,10 @@ class SkillsInterestsScreen extends ConsumerWidget {
                       label: Text(skill.title),
                       selected: true,
                       backgroundColor: cs.primary.withOpacity(0.15),
-                      labelStyle: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+                      labelStyle: TextStyle(
+                        color: cs.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                       onDeleted: () {
                         ref.read(skillsInterestsProvider.notifier).removeSkillInterest(skill.title);
                       },
@@ -260,11 +255,13 @@ class _SectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: text.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: cs.primary,
-              )),
+          Text(
+            title,
+            style: text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: cs.primary,
+            ),
+          ),
           const SizedBox(height: 12),
           ...children,
         ],

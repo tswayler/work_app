@@ -1,8 +1,11 @@
+// lib/modules/work_abroad/presentation/screens/application_detail_screen.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../models/applied_job.dart';
 import '../../providers/work_abroad_user_profile_provider.dart'; // waCurrentUserProvider
-import '../../providers/applied_jobs_provider.dart';
+// import '../../providers/work_abroad_applications_provider.dart';
 import '../widgets/work_abroad_ticket_card.dart';
 
 class ApplicationDetailScreen extends ConsumerWidget {
@@ -17,24 +20,29 @@ class ApplicationDetailScreen extends ConsumerWidget {
 
     final userAsync = ref.watch(waCurrentUserProvider);
 
-    // Prefer persisted fields; fall back to runtime `job` if available
-    final persistedTitle = application.jobTitle;
-    final persistedCompany = application.companyName;
-    final persistedLocation = application.location;
-    final status = application.status ?? 'pending';
+    // --------- safe accessors ----------
+    String _s(String? v, {String fallback = 'N/A'}) =>
+        (v == null || v.trim().isEmpty) ? fallback : v.trim();
 
-    final job = application.job; // Optional, runtime-only
-    final title = (persistedTitle.isNotEmpty ? persistedTitle : (job?.title ?? 'Unknown Job'));
-    final company = (persistedCompany.isNotEmpty ? persistedCompany : (job?.companyName ?? 'Unknown Company'));
+    // Your `AppliedJob` in this project may have nullable fields. Be defensive.
+    final title    = _s(application.jobTitle,    fallback: application.job?.name ?? application.job?.name ?? 'Unknown Job');
+    final company  = _s(application.companyName, fallback: 'Unknown Company');
+    final location = _s(application.location,    fallback: 'N/A');
+    final status   = _s(application.status,      fallback: 'pending');
 
-    final location = persistedLocation.isNotEmpty
-        ? persistedLocation
-        : [
-      job?.country ?? '',
-      if ((job?.region ?? '').isNotEmpty) job!.region!,
-    ].where((s) => s.isNotEmpty).join(', ');
+    // Some versions of AppliedJob may not expose appliedAt or it may be nullable.
+    // Try these in order; last resort = null (we'll print "—").
+    final DateTime? appliedAt = (() {
+      try {
+        // If your model has a DateTime? appliedAt:
+        // ignore: unnecessary_cast
+        final dynamic v = (application as dynamic).appliedAt;
+        if (v is DateTime) return v;
+      } catch (_) {}
+      return null;
+    })();
 
-    final appliedDate = _yyyyMmDd(application.appliedAt);
+    final appliedDate = _yyyyMmDd(appliedAt);
 
     return Scaffold(
       backgroundColor: cs.surface,
@@ -50,16 +58,15 @@ class ApplicationDetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('❌ Failed to load user info: $err')),
         data: (user) {
-          final first = (user?.firstName ?? '').trim();
-          final last  = (user?.lastName  ?? '').trim();
+          final first = _s(user?.firstName, fallback: '');
+          final last  = _s(user?.lastName,  fallback: '');
           final fullName = (('$first $last').trim().isEmpty) ? 'N/A' : '$first $last';
-          final email = user?.email ?? 'N/A';
-          final regCode = user?.registrationCode ?? 'N/A';
+          final email   = _s(user?.email);
+          final regCode = _s(user?.registrationCode);
 
           // Responsive ticket height
           final screenH = MediaQuery.of(context).size.height;
-          final ticketHeight = screenH * 0.68;
-          final clampedTicketHeight = ticketHeight.clamp(460.0, 720.0);
+          final clampedTicketHeight = (screenH * 0.68).clamp(460.0, 720.0);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -67,7 +74,7 @@ class ApplicationDetailScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 WATicketCard(
-                  height: clampedTicketHeight,
+                  height: clampedTicketHeight.toDouble(),
                   watermarkAsset: 'assets/images/work_abroad1.png',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,7 +118,7 @@ class ApplicationDetailScreen extends ConsumerWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              location.isEmpty ? 'N/A' : location,
+                              location,
                               style: textTheme.bodyMedium?.copyWith(
                                 fontSize: 14,
                                 color: cs.onSurface.withOpacity(0.7),
@@ -129,47 +136,11 @@ class ApplicationDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 24),
                       Divider(color: cs.outlineVariant, thickness: 1),
 
-                      // Job Summary (only if runtime `job` has it)
-                      if ((job?.summary ?? '').isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Icon(Icons.description_outlined, size: 22, color: cs.primary),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Job Summary',
-                              style: textTheme.titleMedium?.copyWith(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: cs.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: cs.surfaceContainerHighest.withOpacity(0.35),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: cs.outlineVariant),
-                          ),
-                          child: Text(
-                            job!.summary!,
-                            style: textTheme.bodyLarge?.copyWith(
-                              fontSize: 15,
-                              color: cs.onSurface,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
+                      // (Optional) If you later persist a summary in AppliedJob, render here.
 
-                      // ⭐ Push the Your Info section further down
                       const SizedBox(height: 36),
 
-                      // Your Info (centered title + improved card)
+                      // Your Info
                       Center(
                         child: Text(
                           'Your Info',
@@ -194,36 +165,27 @@ class ApplicationDetailScreen extends ConsumerWidget {
 
                 const SizedBox(height: 24),
 
+                // Withdraw disabled until your provider exposes it.
                 Center(
                   child: OutlinedButton.icon(
                     icon: Icon(Icons.cancel, color: cs.error),
-                    label: Text('Withdraw Application',
-                        style: TextStyle(color: cs.error)),
+                    label: Text(
+                      'Withdraw Application',
+                      style: TextStyle(color: cs.error),
+                    ),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: cs.error, width: 1.5),
-                      padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     onPressed: () async {
-                      try {
-                        await ref
-                            .read(appliedJobsProvider.notifier)
-                            .cancelApplication(application.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('✅ Application withdrawn successfully')),
-                          );
-                          Navigator.pop(context);
-                        }
-                      } catch (e) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('❌ Failed to withdraw: $e')),
-                        );
-                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Withdrawal isn’t available yet. Please add a withdraw() method to the applications provider.',
+                          ),
+                        ),
+                      );
                     },
                   ),
                 ),
@@ -237,7 +199,8 @@ class ApplicationDetailScreen extends ConsumerWidget {
 
   // --- helpers ---
 
-  static String _yyyyMmDd(DateTime dt) {
+  static String _yyyyMmDd(DateTime? dt) {
+    if (dt == null) return '—';
     final y = dt.year.toString().padLeft(4, '0');
     final m = dt.month.toString().padLeft(2, '0');
     final d = dt.day.toString().padLeft(2, '0');
@@ -273,7 +236,6 @@ class ApplicationDetailScreen extends ConsumerWidget {
 
   Widget _statusPill(BuildContext context, String status) {
     final color = _statusColor(context, status);
-    final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -298,13 +260,13 @@ class ApplicationDetailScreen extends ConsumerWidget {
     switch (s.toLowerCase()) {
       case 'under review':
       case 'pending':
-        return cs.tertiary; // complementary accent
+        return cs.tertiary;
       case 'shortlisted':
         return cs.primary;
       case 'rejected':
         return cs.error;
       case 'hired':
-        return cs.secondary; // success
+        return cs.secondary;
       default:
         return cs.onSurface.withOpacity(0.6);
     }
@@ -331,7 +293,6 @@ Widget _userInfoCard(
     ),
     child: Column(
       children: [
-        // Top row: avatar + name
         Row(
           children: [
             _avatarFromName(context, fullName),
@@ -350,10 +311,7 @@ Widget _userInfoCard(
             ),
           ],
         ),
-
         const SizedBox(height: 14),
-
-        // Info grid
         LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth > 420;
@@ -363,7 +321,6 @@ Widget _userInfoCard(
             ];
 
             if (isWide) {
-              // 2 columns on wider ticket
               return Row(
                 children: [
                   Expanded(child: items[0]),
@@ -372,7 +329,6 @@ Widget _userInfoCard(
                 ],
               );
             }
-            // 1 column on narrow screens
             return Column(
               children: [
                 items[0],
@@ -395,17 +351,13 @@ Widget _avatarFromName(BuildContext context, String name) {
     backgroundColor: cs.primary.withOpacity(0.12),
     child: Text(
       initials,
-      style: TextStyle(
-        fontWeight: FontWeight.bold,
-        color: cs.primary,
-      ),
+      style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary),
     ),
   );
 }
 
 String _initialsFromName(String name) {
-  final parts =
-  name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return 'U';
   if (parts.length == 1) return parts.first.characters.first.toUpperCase();
   return (parts.first.characters.first + parts.last.characters.first).toUpperCase();

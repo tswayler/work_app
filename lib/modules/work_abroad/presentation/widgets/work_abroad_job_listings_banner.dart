@@ -1,7 +1,9 @@
+// lib/modules/work_abroad/presentation/widgets/work_abroad_job_listings_banner.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:countup/countup.dart';
+
 import '../../providers/work_abroad_jobs_provider.dart'; // adjust path if needed
 
 class WorkAbroadJobListingsBanner extends ConsumerWidget {
@@ -10,7 +12,14 @@ class WorkAbroadJobListingsBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final jobCountAsync = ref.watch(jobCountProvider);
+
+    // AsyncValue for loading/error states
+    final jobsAsync = ref.watch(workAbroadJobsProvider);
+    // Plain int for count (0 while loading/error)
+    final jobCount = ref.watch(jobCountProvider);
+
+    final isLoading = jobsAsync.isLoading;
+    final hasError = jobsAsync.hasError;
 
     return AnimationConfiguration.staggeredList(
       position: 0,
@@ -72,10 +81,28 @@ class WorkAbroadJobListingsBanner extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    jobCountAsync.when(
-                      data: (count) => Countup(
+                    if (isLoading) ...[
+                      const Text(
+                        "Loading...",
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ] else if (hasError) ...[
+                      Text(
+                        "Failed",
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red.shade100,
+                        ),
+                      ),
+                    ] else ...[
+                      Countup(
                         begin: 0,
-                        end: count.toDouble(),
+                        end: jobCount.toDouble(),
                         duration: const Duration(seconds: 3),
                         separator: ',',
                         style: const TextStyle(
@@ -84,23 +111,7 @@ class WorkAbroadJobListingsBanner extends ConsumerWidget {
                           color: Colors.white,
                         ),
                       ),
-                      loading: () => const Text(
-                        "Loading...",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      error: (err, _) => Text(
-                        "Failed",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red.shade100,
-                        ),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ],

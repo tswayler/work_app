@@ -1,25 +1,46 @@
 // lib/modules/work_abroad/presentation/widgets/saved_job_card.dart
-
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../models/work_abroad_job_model.dart';
-import '../../providers/work_abroad_jobs_provider.dart';
+import '../../models/jobs/work_abroad_job_model.dart';
+import '../../providers/work_abroad_saved_jobs_provider.dart'; // ✅ new saved jobs providers
 
 class SavedJobCard extends ConsumerWidget {
   final WorkAbroadJobModel job;
   const SavedJobCard({super.key, required this.job});
 
-  String getRelativeTime(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
-    if (diff.inDays == 0) return 'Today';
+  // ---------------- helpers ----------------
+  DateTime? _dt(String? s) =>
+      (s == null || s.isEmpty) ? null : DateTime.tryParse(s);
+
+  String _relTime(DateTime? d) {
+    if (d == null) return '';
+    final diff = DateTime.now().difference(d);
+    if (diff.inDays <= 0) return 'Today';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
-    return '${(diff.inDays / 7).floor()} weeks ago';
+    final w = (diff.inDays / 7).floor();
+    return '$w ${w == 1 ? 'week' : 'weeks'} ago';
+  }
+
+  String _ageRange(num? a, num? b) {
+    final hasA = a != null;
+    final hasB = b != null;
+    if (!hasA && !hasB) return '';
+    if (hasA && hasB) return '${a!.toInt()}–${b!.toInt()}';
+    return hasA ? '${a!.toInt()}+' : '≤${b!.toInt()}';
+  }
+
+  String _stripHtml(String? html) {
+    if (html == null) return '';
+    return html
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .trim();
   }
 
   @override
@@ -28,11 +49,21 @@ class SavedJobCard extends ConsumerWidget {
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
 
-    final asyncState = ref.watch(workAbroadJobsControllerProvider);
-    final isSaved = asyncState.maybeWhen(
-      data: (s) => s.savedIds.contains(job.id),
-      orElse: () => false,
-    );
+    // ✅ saved state
+    final isSaved = ref.watch(isJobSavedProvider(job.id));
+
+    final approvedAt = _dt(job.approvedAt);
+    final createdAt = _dt(job.createdAt);
+    final postedRel = _relTime(approvedAt ?? createdAt);
+
+    final country = job.country?.name ?? '';
+    final category = job.category?.name ?? '';
+    final continent = job.continent?.name ?? '';
+    final genders = job.specifiedGenders ?? '';
+
+    final age = _ageRange(job.minAge, job.maxAge);
+    final duration = job.employmentDuration ?? '';
+    final summary = _stripHtml(job.description);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -46,7 +77,7 @@ class SavedJobCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 🔹 Header row
+            // ---------- Header ----------
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -55,63 +86,74 @@ class SavedJobCard extends ConsumerWidget {
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: cs.surfaceContainerHighest,
-                    backgroundImage: job.logoUrl != null &&
-                        job.logoUrl!.isNotEmpty &&
-                        (job.logoUrl!.startsWith('http') ||
-                            job.logoUrl!.startsWith('https'))
-                        ? NetworkImage(job.logoUrl!)
-                        : null,
-                    child: (job.logoUrl == null || job.logoUrl!.isEmpty)
-                        ? Icon(Icons.work_outline, color: cs.primary, size: 28)
-                        : null,
+                    child: Icon(Icons.work_outline, color: cs.primary, size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Title + job code / post type
                         Text(
-                          job.title,
+                          job.name ?? '',
                           style: tt.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
                           ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          job.companyName,
-                          style: tt.bodyMedium
-                              ?.copyWith(color: cs.onSurfaceVariant),
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if ((job.jobCode ?? '').isNotEmpty)
+                              Text(
+                                '#${job.jobCode}',
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if ((job.postType ?? '').isNotEmpty)
+                              Text(
+                                '• ${job.postType}',
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'Posted ${getRelativeTime(job.postedDate)}',
-                          style: tt.bodySmall
-                              ?.copyWith(color: cs.onSurfaceVariant),
-                        ),
+                        if (postedRel.isNotEmpty)
+                          Text(
+                            'Posted $postedRel',
+                            style: tt.bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
                       ],
                     ),
                   ),
                   IconButton(
+                    tooltip: isSaved ? 'Unsave job' : 'Save job',
                     icon: Icon(
                       isSaved ? Icons.bookmark : Icons.bookmark_outline,
                       color: isSaved ? cs.primary : cs.outline,
                     ),
                     onPressed: () async {
-                      await ref
-                          .read(workAbroadJobsControllerProvider.notifier)
-                          .toggleSaved(job.id);
+                      await ref.read(toggleSavedJobProvider(job.id))();
 
+                      final nowSaved = ref.read(isJobSavedProvider(job.id));
+                      if (!context.mounted) return;
                       toastification.show(
                         context: context,
-                        type: isSaved
-                            ? ToastificationType.info
-                            : ToastificationType.success,
-                        title: Text(
-                          isSaved
-                              ? 'Removed from saved jobs'
-                              : 'Saved to jobs',
-                        ),
+                        type: nowSaved
+                            ? ToastificationType.success
+                            : ToastificationType.info,
+                        title: Text(nowSaved
+                            ? 'Saved to jobs'
+                            : 'Removed from saved jobs'),
                         autoCloseDuration: const Duration(seconds: 2),
                       );
                     },
@@ -122,7 +164,7 @@ class SavedJobCard extends ConsumerWidget {
 
             const Divider(height: 1),
 
-            // 🔹 Meta row
+            // ---------- Meta row ----------
             Padding(
               padding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -130,27 +172,29 @@ class SavedJobCard extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _MetaChip(
-                    icon: Icons.location_on_outlined,
-                    label: [
-                      job.country,
-                      if ((job.region ?? '').isNotEmpty) job.region!
-                    ].where((s) => s.trim().isNotEmpty).join(', '),
-                  ),
-                  _MetaChip(
-                    icon: Icons.work_outline,
-                    label: job.categoryName ?? job.categoryId.toString(),
-                  ),
-                  if (job.salary != null && job.salary!.isNotEmpty)
-                    _MetaChip(icon: Icons.wallet, label: job.salary!),
-                  if (job.ageRange != null && job.ageRange!.isNotEmpty)
-                    _MetaChip(icon: Icons.person, label: job.ageRange!),
+                  if (country.isNotEmpty)
+                    _MetaChip(icon: Icons.public, label: country),
+                  if (continent.isNotEmpty)
+                    _MetaChip(icon: Icons.travel_explore, label: continent),
+                  if (category.isNotEmpty)
+                    _MetaChip(icon: Icons.category, label: category),
+                  if (genders.isNotEmpty)
+                    _MetaChip(icon: Icons.wc, label: genders),
+                  if (age.isNotEmpty)
+                    _MetaChip(icon: Icons.cake, label: 'Age $age'),
+                  if (duration.isNotEmpty)
+                    _MetaChip(icon: Icons.schedule, label: duration),
+                  if (job.noOfBeneficiaries != null)
+                    _MetaChip(
+                      icon: Icons.group,
+                      label: '${job.noOfBeneficiaries} beneficiaries',
+                    ),
                 ],
               ),
             ),
 
-            // 🔹 Summary
-            if (job.summary != null && job.summary!.isNotEmpty)
+            // ---------- Summary (stripped HTML) ----------
+            if (summary.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: ClipRRect(
@@ -161,9 +205,9 @@ class SavedJobCard extends ConsumerWidget {
                       padding: const EdgeInsets.all(16),
                       color: cs.surface.withOpacity(0.6),
                       child: Text(
-                        job.summary!.length > 140
-                            ? '${job.summary!.substring(0, 140)}…'
-                            : job.summary!,
+                        summary.length > 160
+                            ? '${summary.substring(0, 160)}…'
+                            : summary,
                         style: tt.bodyMedium?.copyWith(height: 1.4),
                       ),
                     ),
@@ -171,7 +215,7 @@ class SavedJobCard extends ConsumerWidget {
                 ),
               ),
 
-            // 🔹 CTA
+            // ---------- CTA ----------
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -213,6 +257,8 @@ class _MetaChip extends StatelessWidget {
       label: Text(label, overflow: TextOverflow.ellipsis),
       backgroundColor: cs.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      side: BorderSide(color: cs.outlineVariant.withOpacity(0.5)),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

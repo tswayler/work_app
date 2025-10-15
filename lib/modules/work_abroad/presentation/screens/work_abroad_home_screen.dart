@@ -122,12 +122,7 @@ class _WorkAbroadHomeScreenState extends ConsumerState<WorkAbroadHomeScreen> {
                           // Search Box
                           GestureDetector(
                             onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const WorkAbroadSearchScreen(),
-                                ),
-                              );
+                              context.push('/work-abroad/search');
                             },
                             child: Container(
                               width: 320.w,
