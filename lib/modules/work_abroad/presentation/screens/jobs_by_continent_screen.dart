@@ -1,3 +1,4 @@
+// lib/modules/work_abroad/presentation/screens/jobs_by_continent_screen.dart
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,7 @@ import 'package:lottie/lottie.dart';
 
 import '../../models/jobs/work_abroad_job_model.dart';
 import '../../providers/work_abroad_jobs_provider.dart';
-import '../widgets/job_card.dart';
+import '../widgets/job_card.dart'; // contains JobCard & JobCardSkeleton
 
 class JobsByContinentScreen extends ConsumerWidget {
   final int continentId;
@@ -30,11 +31,14 @@ class JobsByContinentScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         slivers: [
           _buildHeader(continentName, tt, cs, isDark),
 
           asyncJobs.when(
-            loading: () => _buildLoadingState(cs),
+            loading: () => _buildShimmerLoadingList(), // ✅ shimmer list
             error: (err, _) => _buildErrorState(err.toString(), tt, cs, ref),
             data: (response) {
               final List<WorkAbroadJobModel> jobs = response.data.jobs;
@@ -52,10 +56,10 @@ class JobsByContinentScreen extends ConsumerWidget {
                     final job = jobs[index];
                     return JobCard(
                       job: job,
-                      onTap: () => context.push('/work-abroad/job/${job.id}', extra: job),
+                      onTap: () =>
+                          context.push('/work-abroad/job/${job.id}', extra: job),
                     );
                   },
-
                 ),
               );
             },
@@ -138,6 +142,18 @@ class JobsByContinentScreen extends ConsumerWidget {
     );
   }
 
+  /// ✨ Shimmer loading list using JobCardSkeleton
+  SliverPadding _buildShimmerLoadingList() {
+    return SliverPadding(
+      padding: const EdgeInsets.all(16),
+      sliver: SliverList.separated(
+        itemCount: 6,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (_, __) => const JobCardSkeleton(),
+      ),
+    );
+  }
+
   /// 🧭 Empty state
   SliverFillRemaining _buildEmptyState(TextTheme tt, ColorScheme cs) {
     return SliverFillRemaining(
@@ -157,16 +173,6 @@ class JobsByContinentScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// 💫 Loading state
-  SliverFillRemaining _buildLoadingState(ColorScheme cs) {
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: CircularProgressIndicator(color: cs.primary),
       ),
     );
   }
@@ -198,8 +204,7 @@ class JobsByContinentScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () =>
-                  ref.refresh(jobsByContinentProvider(continentId)),
+              onPressed: () => ref.refresh(jobsByContinentProvider(continentId)),
               icon: const Icon(Icons.refresh),
               label: const Text('Retry'),
             ),

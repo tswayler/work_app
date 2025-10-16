@@ -51,7 +51,7 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
       ),
       body: Builder(
         builder: (_) {
-          // If we can render immediately from initial/cached, do so while details load in background
+          // Render immediately from initial/cached while details load
           final immediate = initialJob ?? jobFromCached;
           if (immediate != null) {
             return _buildJobDetails(context, theme, immediate);
@@ -97,13 +97,34 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
   /// --- Main job details body ---
   Widget _buildJobDetails(BuildContext context, ThemeData theme, WorkAbroadJobModel job) {
     final cs = theme.colorScheme;
+    final tt = theme.textTheme;
 
-    final countryName = (job.country?.name ?? '').trim();
+    final countryName   = (job.country?.name ?? '').trim();
     final continentName = (job.continent?.name ?? '').trim();
-    final categoryName = (job.category?.name ?? 'Uncategorized').trim();
+    final categoryName  = (job.category?.name ?? 'Uncategorized').trim();
 
-    // "Posted" date derived from available timestamps
-    final posted = _parseBestDate(job);
+    // Dates
+    final createdAt  = _tryParse(job.createdAt);
+    final approvedAt = _tryParse(job.approvedAt);
+    final startDate  = _tryParse(job.startDate);
+    final endDate    = _tryParse(job.endDate);
+
+    // Published (best pick from available dates)
+    final published = _bestOf([approvedAt, createdAt]);
+
+    // Requirements
+    final ageRange    = _rangeStr(job.minAge, job.maxAge);
+    final heightRange = _rangeStr(job.minHeight, job.maxHeight, unit: 'm');
+    final weightRange = _rangeStr(job.minWeight, job.maxWeight, unit: 'kg');
+    final genders     = (job.specifiedGenders ?? '').trim();
+
+    // Qualifications & program info
+    final minQual  = (job.minQualification ?? '').trim();
+    final maxQual  = (job.maxQualification ?? '').trim();
+    final duration = (job.employmentDuration ?? '').trim();
+    final benef    = job.noOfBeneficiaries;
+
+    final sectionGap = const SizedBox(height: 16);
 
     return Stack(
       children: [
@@ -111,6 +132,7 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
           child: Column(
             children: [
+              // --- Top meta card ---
               _buildCard(
                 theme: theme,
                 child: Column(
@@ -118,11 +140,11 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
                   children: [
                     CompanyLogoSection(
                       companyName: categoryName,
-                      logoUrl: '', // no logo yet
+                      logoUrl: '', // update if you have a logo url
                     ),
                     const SizedBox(height: 16),
 
-                    // Title: use AutoSizeText to avoid overflow
+                    // Title
                     Padding(
                       padding: const EdgeInsets.only(right: 4.0),
                       child: AutoSizeText(
@@ -131,33 +153,133 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
                         minFontSize: 14,
                         maxFontSize: 22,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge?.copyWith(
+                        style: tt.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
 
-                    // Meta section: keep flexible to prevent RenderFlex overflow
+                    // Location + basic meta
                     JobLocationAndMetaSection(
                       continent: continentName.isNotEmpty ? continentName : 'Unknown',
                       country: countryName.isNotEmpty ? countryName : 'Unknown',
                       category: categoryName,
-                      published: _formatRelativeDate(posted),
+                      published: published != null ? _relPast(published) : '—',
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              sectionGap,
 
+              // --- Requirements ---
+              if (ageRange != null || heightRange != null || weightRange != null || genders.isNotEmpty)
+                _buildCard(
+                  theme: theme,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SectionTitle('Requirements', theme: theme),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          if (ageRange != null)
+                            _SpecChip(icon: Icons.cake, label: 'Age', value: ageRange),
+                          if (heightRange != null)
+                            _SpecChip(icon: Icons.height, label: 'Height', value: heightRange),
+                          if (weightRange != null)
+                            _SpecChip(icon: Icons.monitor_weight, label: 'Weight', value: weightRange),
+                          if (genders.isNotEmpty)
+                            _SpecChip(icon: Icons.wc, label: 'Genders', value: genders),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              if (ageRange != null || heightRange != null || weightRange != null || genders.isNotEmpty) sectionGap,
+
+              // --- Qualifications ---
+              if (minQual.isNotEmpty || maxQual.isNotEmpty)
+                _buildCard(
+                  theme: theme,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SectionTitle('Qualifications', theme: theme),
+                      const SizedBox(height: 12),
+                      _KeyValuesGrid(items: [
+                        if (minQual.isNotEmpty) _KV('Minimum', minQual),
+                        if (maxQual.isNotEmpty) _KV('Maximum', maxQual),
+                      ], theme: theme),
+                    ],
+                  ),
+                ),
+              if (minQual.isNotEmpty || maxQual.isNotEmpty) sectionGap,
+
+              // --- Program Info ---
+              if (duration.isNotEmpty || benef != null)
+                _buildCard(
+                  theme: theme,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SectionTitle('Program Info', theme: theme),
+                      const SizedBox(height: 12),
+                      _KeyValuesGrid(items: [
+                        if (duration.isNotEmpty) _KV('Employment duration', duration),
+                        if (benef != null) _KV('Beneficiaries', '$benef'),
+                      ], theme: theme),
+                    ],
+                  ),
+                ),
+              if (duration.isNotEmpty || benef != null) sectionGap,
+
+              // --- Timeline ---
               _buildCard(
                 theme: theme,
-                child: EligibilitySection(
-                  ageRange: _ageRange(job) ?? 'Not specified',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SectionTitle('Timeline', theme: theme),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      children: [
+                        _IconKV(
+                          icon: Icons.schedule,
+                          title: 'Published',
+                          value: published != null ? _relPast(published) : '—',
+                          theme: theme,
+                        ),
+                        _IconKV(
+                          icon: Icons.event_available,
+                          title: 'Starts',
+                          value: startDate != null ? _dateOnly(startDate) : '—',
+                          theme: theme,
+                        ),
+                        _IconKV(
+                          icon: Icons.event_busy,
+                          title: 'Ends',
+                          value: endDate != null ? _dateOnly(endDate) : '—',
+                          theme: theme,
+                        ),
+                        _IconKV(
+                          icon: Icons.access_time,
+                          title: 'Expires',
+                          value: endDate != null ? _relFuture(endDate) : '—',
+                          theme: theme,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 16),
+              sectionGap,
 
+              // --- Summary / Description ---
               _buildCard(
                 theme: theme,
                 child: SummarySection(
@@ -172,7 +294,7 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
         Align(
           alignment: Alignment.bottomCenter,
           child: JobApplyBottomBar(
-            jobId: job.id,  // 👈 Convert to String
+            jobId: job.id,  // keep as int if your widget expects int
             jobTitle: job.name,
             companyName: categoryName,
             location: [countryName, continentName]
@@ -180,7 +302,6 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
                 .join(', '),
             color: cs.primary,
           ),
-
         ),
       ],
     );
@@ -202,18 +323,50 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
     );
   }
 
-  /// --- Format posted date nicely ---
-  String _formatRelativeDate(DateTime date) {
+  // ---------- Helpers (dates, ranges, text) ----------
+
+  static DateTime? _tryParse(String? s) =>
+      (s == null || s.isEmpty) ? null : DateTime.tryParse(s);
+
+  static DateTime? _bestOf(List<DateTime?> candidates) =>
+      candidates.firstWhereOrNull((d) => d != null);
+
+  static String _dateOnly(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  static String? _rangeStr<T>(T? min, T? max, {String? unit}) {
+    final a = (min == null || '$min'.isEmpty) ? null : '$min';
+    final b = (max == null || '$max'.isEmpty) ? null : '$max';
+    if (a == null && b == null) return null;
+    final base = (a ?? '') + (a != null && b != null ? ' - ' : '') + (b ?? '');
+    return unit == null || unit.isEmpty ? base : '$base$unit';
+  }
+
+  String _relPast(DateTime d) {
     final now = DateTime.now();
-    final diff = now.difference(date);
+    final diff = now.difference(d);
     if (diff.inDays == 0) return 'Today';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
-    final weeks = (diff.inDays / 7).floor();
-    return '$weeks week${weeks == 1 ? '' : 's'} ago';
+    final w = (diff.inDays / 7).floor();
+    return '$w week${w == 1 ? '' : 's'} ago';
   }
 
-  /// --- Parse best-effort “posted” date ---
+  String _relFuture(DateTime d) {
+    final diff = d.difference(DateTime.now());
+    final days = diff.inDays;
+    if (days <= 0) return 'today';
+    if (days == 1) return 'tomorrow';
+    if (days < 7) return 'in $days days';
+    final w = (days / 7).floor();
+    return 'in $w week${w == 1 ? '' : 's'}';
+  }
+
+  /// --- Legacy helper kept for compatibility (not used directly) ---
   static DateTime _parseBestDate(WorkAbroadJobModel j) {
     DateTime? tryParse(String? s) =>
         (s == null || s.isEmpty) ? null : DateTime.tryParse(s);
@@ -223,7 +376,7 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
         DateTime.fromMillisecondsSinceEpoch(0);
   }
 
-  /// --- Build "25–45" range from min/max age ---
+  /// --- Build "25–45" range from min/max age (legacy compat) ---
   static String? _ageRange(WorkAbroadJobModel j) {
     final min = j.minAge;
     final max = j.maxAge;
@@ -239,5 +392,145 @@ class WorkAbroadJobDetailsScreen extends ConsumerWidget {
         .replaceAll(RegExp(r'<[^>]*>'), '')
         .replaceAll('&nbsp;', ' ')
         .trim();
+  }
+}
+
+/// ---------- Small UI bits for details ----------
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  final ThemeData theme;
+  const _SectionTitle(this.text, {required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+    );
+  }
+}
+
+class _KV {
+  final String k;
+  final String v;
+  _KV(this.k, this.v);
+}
+
+class _KeyValuesGrid extends StatelessWidget {
+  final List<_KV> items;
+  final ThemeData theme;
+  const _KeyValuesGrid({required this.items, required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
+    return Wrap(
+      spacing: 16,
+      runSpacing: 12,
+      children: items.map((e) {
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 140),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(e.k, style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Text(e.v, style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _SpecChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  const _SpecChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: cs.outlineVariant.withOpacity(0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: cs.primary),
+          const SizedBox(width: 6),
+          Text(
+            '$label: ',
+            style: tt.labelSmall?.copyWith(
+              color: cs.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            value,
+            style: tt.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IconKV extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+  final ThemeData theme;
+
+  const _IconKV({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: cs.outlineVariant.withOpacity(0.6)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: cs.primary),
+          const SizedBox(width: 8),
+          Text(
+            '$title: ',
+            style: tt.labelSmall?.copyWith(
+              color: cs.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            value,
+            style: tt.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
   }
 }

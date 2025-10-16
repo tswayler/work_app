@@ -11,7 +11,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'All documents you need for the new points-based pathway: contracts, qualifications, insurance, and proof of funds.',
     heroImage:
-    'https://images.unsplash.com/photo-1470938017644-581bd9737a31?q=80&w=1200&auto=format&fit=crop',
+    'https://thekoalanews.com/wp-content/uploads/2025/02/German-Visa.jpg',
     tags: const ['Visas', 'Documents'],
     readMinutes: 7,
     publishedAt: DateTime.utc(2025, 10, 7, 9, 0, 0),
@@ -26,7 +26,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'Exact bank balance rules, statement formats, and what to avoid so your application isn’t delayed.',
     heroImage:
-    'https://images.unsplash.com/photo-1470938017644-581bd9737a31?q=80&w=1200&auto=format&fit=crop',
+    'https://proofoffunds.com/wp-content/uploads/2021/09/how-do-i-show-proof-of-funds.jpg',
     tags: const ['Finance', 'Visas'],
     readMinutes: 4,
     publishedAt: DateTime.utc(2025, 9, 28, 8, 0, 0),
@@ -41,7 +41,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'Step-by-step for police clearance, apostille/legalisation, and timing before your visa appointment.',
     heroImage:
-    'https://images.unsplash.com/photo-1566125882238-1a3f88fb9b5b?q=80&w=1200&auto=format&fit=crop',
+    'https://static.pw.live/5eb393ee95fab7468a79d189/GLOBAL_CMS/3a0a3387-1227-4ec3-9f3f-fb528e4190cc.webp',
     tags: const ['Documents', 'Visas'],
     readMinutes: 6,
     publishedAt: DateTime.utc(2025, 9, 20, 9, 0, 0),
@@ -58,7 +58,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'We compare formats, scoring, availability, and which pathways prefer each test so you can pick confidently.',
     heroImage:
-    'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop',
+    'https://www.nihanglaw.ca/wp-content/uploads/2025/02/English-Test-Options.png',
     tags: const ['Language', 'Visas'],
     readMinutes: 5,
     publishedAt: DateTime.utc(2025, 10, 4, 10, 0, 0),
@@ -73,7 +73,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'What must be in your application packet: transcripts, experience letters, LCA, and SOC code alignment.',
     heroImage:
-    'https://images.unsplash.com/photo-1520962910434-c0eaf88504f2?q=80&w=1200&auto=format&fit=crop',
+    'https://www.spectrumlaw.net.au/wp-content/uploads/2021/07/ProcessServerInner.jpg',
     tags: const ['Visas', 'Documents'],
     readMinutes: 8,
     publishedAt: DateTime.utc(2025, 9, 22, 9, 0, 0),
@@ -90,7 +90,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'From pre-employment medicals to residence card enrollment—your first-month health to-do list.',
     heroImage:
-    'https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?q=80&w=1200&auto=format&fit=crop',
+    'https://japanhealthonline.com/en/wp/wp-content/uploads/2024/11/informa24_09_26_0010-scaled.jpg',
     tags: const ['Healthcare', 'Documents'],
     readMinutes: 6,
     publishedAt: DateTime.utc(2025, 9, 30, 12, 0, 0),
@@ -105,7 +105,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'Where to attest, timelines, and common issues for degree/legalisation before UAE entry permit.',
     heroImage:
-    'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?q=80&w=1200&auto=format&fit=crop',
+    'https://www.fjsolicitors.co.uk/wp-content/uploads/2022/12/drafting-legal-documents-scaled-1200x900.jpg',
     tags: const ['Documents', 'Visas'],
     readMinutes: 6,
     publishedAt: DateTime.utc(2025, 10, 1, 8, 0, 0),
@@ -122,7 +122,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'Clinic types, cost ranges, and what needs to be stamped for your submission.',
     heroImage:
-    'https://images.unsplash.com/photo-1544989164-31dc3c645987?q=80&w=1200&auto=format&fit=crop',
+    'https://www.praktischarzt.de/wp-content/uploads/2023/03/Becoming-a-medical-doctor-or-physician-in-Germany.jpg',
     tags: const ['Healthcare', 'Documents'],
     readMinutes: 5,
     publishedAt: DateTime.utc(2025, 9, 18, 9, 0, 0),
@@ -137,7 +137,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'How to request stamped statements and reference letters that pass verification abroad.',
     heroImage:
-    'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200&auto=format&fit=crop',
+    'https://www.gnbcc.net/Pix/News/2025-07-18_0_money.png',
     tags: const ['Finance', 'Documents'],
     readMinutes: 4,
     publishedAt: DateTime.utc(2025, 9, 15, 9, 0, 0),
@@ -154,7 +154,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'ACS, Engineers Australia, VETASSESS & more—what evidence each prefers and how to avoid rework.',
     heroImage:
-    'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d3?q=80&w=1200&auto=format&fit=crop',
+    'https://media.licdn.com/dms/image/v2/D5612AQFaBgy-dXnl2w/article-cover_image-shrink_720_1280/article-cover_image-shrink_720_1280/0/1678739634202?e=2147483647&v=beta&t=adDA4HVt06TzLfN1lfD5RVdR-7CI_PtG4Dk47tok5e0',
     tags: const ['Documents', 'Visas'],
     readMinutes: 7,
     publishedAt: DateTime.utc(2025, 9, 26, 8, 0, 0),
@@ -169,7 +169,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'Chest X-ray, panel physicians, and when to arrange private cover vs. public eligibility.',
     heroImage:
-    'https://images.unsplash.com/photo-1502786129293-79981df4e689?q=80&w=1200&auto=format&fit=crop',
+    'https://i.ytimg.com/vi/arCpaGv78n4/sddefault.jpg',
     tags: const ['Healthcare', 'Visas'],
     readMinutes: 5,
     publishedAt: DateTime.utc(2025, 9, 24, 8, 0, 0),
@@ -186,7 +186,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'Income thresholds, insurance requirements, and consulate-by-consulate quirks.',
     heroImage:
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=1200&auto=format&fit=crop',
+    'https://techfinancials.co.za/wp-content/uploads/2023/07/future-of-work-in-South-Africa.png',
     tags: const ['Finance', 'Visas'],
     readMinutes: 4,
     publishedAt: DateTime.utc(2025, 9, 12, 9, 0, 0),
@@ -201,7 +201,7 @@ final List<GuidePost> kGuidePostsData = <GuidePost>[
     excerpt:
     'How to obtain antecedentes penales and manage sworn translations for consular filings.',
     heroImage:
-    'https://images.unsplash.com/photo-1502139214984-164d3f1b3976?q=80&w=1200&auto=format&fit=crop',
+    'https://www.alhamd.ae/wp-content/uploads/2025/05/dubai-police-clearance-certificate-verification-process-uae.jpg-768x512.png',
     tags: const ['Documents', 'Visas'],
     readMinutes: 6,
     publishedAt: DateTime.utc(2025, 9, 10, 9, 0, 0),

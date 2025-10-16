@@ -11,15 +11,31 @@ import '../models/eligibility_exception.dart';
 import '../services/work_abroad_endpoints.dart';
 import '../models/applied_job.dart';
 
+/// Thrown when trying to apply to a job the user has already applied for.
+class DuplicateApplicationException implements Exception {
+  final int jobId;
+  final String message;
+  DuplicateApplicationException(
+      this.jobId, {
+        this.message = 'You have already applied for this job.',
+      });
+
+  @override
+  String toString() =>
+      'DuplicateApplicationException(jobId: $jobId, message: $message)';
+}
+
 /// Public provider to read application state in the UI.
 final workAbroadApplicationsProvider =
-StateNotifierProvider<WorkAbroadApplicationsNotifier, AsyncValue<List<AppliedJob>>>(
+StateNotifierProvider<WorkAbroadApplicationsNotifier,
+    AsyncValue<List<AppliedJob>>>(
       (ref) => WorkAbroadApplicationsNotifier(ref),
 );
 
 /// Convenience selector: returns [] when loading/error.
 final myApplicationsProvider = Provider<List<AppliedJob>>(
-      (ref) => ref.watch(workAbroadApplicationsProvider).asData?.value ?? const [],
+      (ref) =>
+  ref.watch(workAbroadApplicationsProvider).asData?.value ?? const [],
 );
 
 /// Convenience selector: quick bool check without hitting network.
@@ -28,10 +44,12 @@ final hasAppliedProvider = Provider.family<bool, int>((ref, jobId) {
   return apps.any((a) => a.jobId == jobId);
 });
 
-class WorkAbroadApplicationsNotifier extends StateNotifier<AsyncValue<List<AppliedJob>>> {
+class WorkAbroadApplicationsNotifier
+    extends StateNotifier<AsyncValue<List<AppliedJob>>> {
   final Ref ref;
 
-  WorkAbroadApplicationsNotifier(this.ref) : super(const AsyncValue.loading()) {
+  WorkAbroadApplicationsNotifier(this.ref)
+      : super(const AsyncValue.loading()) {
     _loadFromCacheThenRefresh();
   }
 
@@ -236,6 +254,12 @@ Body: ${response.body}
       throw StateError('Not authenticated: missing token or userId');
     }
 
+    // ✅ Local guard: skip network if already applied
+    final existing = state.asData?.value ?? const <AppliedJob>[];
+    if (existing.any((a) => a.jobId == jobId)) {
+      throw DuplicateApplicationException(jobId);
+    }
+
     final payload = {'job_id': jobId};
 
     final res = await http.post(
@@ -243,6 +267,28 @@ Body: ${response.body}
       headers: _authJsonHeaders(token),
       body: jsonEncode(payload),
     );
+
+    _logHttp(
+      ctx: 'applyToJob',
+      method: 'POST',
+      url: WorkAbroadEndpoints.applyToJobUri(),
+      headers: _authJsonHeaders(token),
+      requestBody: payload,
+      response: res,
+    );
+
+    // ✅ Map server duplicate (403) to typed exception
+    if (res.statusCode == 403) {
+      try {
+        final body = jsonDecode(res.body);
+        final msg = (body is Map && body['message'] != null)
+            ? body['message'].toString()
+            : 'You have already applied for this job';
+        throw DuplicateApplicationException(jobId, message: msg);
+      } catch (_) {
+        throw DuplicateApplicationException(jobId);
+      }
+    }
 
     // Success
     if (res.statusCode == 200 || res.statusCode == 201) {
@@ -255,10 +301,13 @@ Body: ${response.body}
         } else {
           current.insert(0, parsed);
         }
-        await _writeCache(userId, current);
+        if (userId != null) {
+          await _writeCache(userId, current);
+        }
         state = AsyncValue.data(current);
         return parsed;
       }
+      // If no object returned, refresh list
       await fetchMyApplications();
       return null;
     }
@@ -274,10 +323,11 @@ Body: ${response.body}
     }
 
     final map = _decode(res.body);
-    final message = (map['message'] ?? '${res.statusCode} ${res.reasonPhrase}').toString();
+    final message =
+    (map['message'] ?? '${res.statusCode} ${res.reasonPhrase}').toString();
     final bullets = <String>[];
 
-    // Backend’s eligibility list (your sample)
+    // Backend’s eligibility list (when present)
     final errs = map['eligibility_errors'];
     if (errs is List) {
       for (final e in errs) {
@@ -372,42 +422,82 @@ Body: ${response.body}
   // JSON parsing helpers
   // ───────────────────────────────────────────────────────────
 
+  /// Parses lists from multiple possible shapes:
+  /// - { status, message, data: { applications: [ ... ] } }
+  /// - { data: { applications: [ ... ] } }
+  /// - { data: [ ... ] }                          (legacy)
+  /// - [ ... ]                                    (bare array)
   List<AppliedJob> _parseApplicationsList(String body) {
     try {
       final decoded = jsonDecode(body);
 
-      // { data: [...] }
-      if (decoded is Map && decoded['data'] is List) {
-        return (decoded['data'] as List)
-            .whereType<Map>()
-            .map((m) => AppliedJob.fromJson(Map<String, dynamic>.from(m)))
-            .toList();
+      if (decoded is Map) {
+        // Primary: data.applications
+        final data = decoded['data'];
+        if (data is Map && data['applications'] is List) {
+          final list = (data['applications'] as List);
+          return list
+              .whereType<Map>()
+              .map((m) => AppliedJob.fromApi(Map<String, dynamic>.from(m)))
+              .toList();
+        }
+
+        // Fallback: data as list (legacy)
+        if (data is List) {
+          return data
+              .whereType<Map>()
+              .map((m) => AppliedJob.fromApi(Map<String, dynamic>.from(m)))
+              .toList();
+        }
       }
 
       // Bare list
       if (decoded is List) {
         return decoded
             .whereType<Map>()
-            .map((m) => AppliedJob.fromJson(Map<String, dynamic>.from(m)))
+            .map((m) => AppliedJob.fromApi(Map<String, dynamic>.from(m)))
             .toList();
       }
     } catch (_) {}
     return const <AppliedJob>[];
   }
 
+  /// Parses a single application record from multiple shapes:
+  /// - { data: { ... } }
+  /// - { data: { application: { ... } } }
+  /// - { ...object... }
+  /// - { data: { applications: [ { ... } ] } } (first)
   AppliedJob? _tryParseSingleApplication(String body) {
     try {
       final decoded = jsonDecode(body);
 
-      // { data: { ... } }
-      if (decoded is Map && decoded['data'] is Map) {
-        return AppliedJob.fromJson(Map<String, dynamic>.from(decoded['data']));
-      }
-
-      // Single object
       if (decoded is Map) {
-        if (decoded.containsKey('id') || decoded.containsKey('job_id')) {
-          return AppliedJob.fromJson(Map<String, dynamic>.from(decoded));
+        final data = decoded['data'];
+
+        // { data: { application: { ... } } }
+        if (data is Map && data['application'] is Map) {
+          return AppliedJob.fromApi(
+              Map<String, dynamic>.from(data['application']));
+        }
+
+        // { data: { ... } }
+        if (data is Map && (data['id'] != null || data['job_id'] != null)) {
+          return AppliedJob.fromApi(Map<String, dynamic>.from(data));
+        }
+
+        // { data: { applications: [ ... ] } } → take first
+        if (data is Map &&
+            data['applications'] is List &&
+            (data['applications'] as List).isNotEmpty) {
+          final first = (data['applications'] as List).first;
+          if (first is Map) {
+            return AppliedJob.fromApi(Map<String, dynamic>.from(first));
+          }
+        }
+
+        // { ...object... }
+        if (decoded['id'] != null || decoded['job_id'] != null) {
+          return AppliedJob.fromApi(Map<String, dynamic>.from(decoded));
         }
       }
     } catch (_) {}

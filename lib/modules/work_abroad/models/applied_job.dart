@@ -15,14 +15,14 @@ import 'jobs/work_abroad_job_model.dart';
 ///
 /// When caching locally (e.g., SharedPreferences), we DO include the UI-only
 /// fields so your app can render quickly offline. If you prefer not to persist
-/// those locally, just remove them from `toJson()`.
+/// those locally, remove them from `toJson()`.
 class AppliedJob {
   // ====== CORE PERSISTED FIELDS (mirror `job_applications`) ======
   final int id;
   final int userId;
   final int jobId;
 
-  /// Raw status string as stored in DB (e.g., "pending", "shortlisted", etc.)
+  /// Raw status string from DB (e.g., "pending", "shortlisted", etc.)
   final String status;
 
   final DateTime? shortlistedAt;
@@ -37,16 +37,16 @@ class AppliedJob {
   final DateTime? updatedAt;
 
   // ====== UI / RUNTIME-ONLY FIELDS (not part of DB table) ======
-  /// Convenience labels (populated by your provider after joining with jobs).
-  final String? jobTitle;
-  final String? companyName;
-  final String? location;
+  /// Convenience labels (populated by provider after joining with jobs).
+  final String? jobTitle;     // from job.name
+  final String? companyName;  // from job.category.name (or employer if you have it)
+  final String? location;     // from job.country.name
 
   /// ⏳ When set, this application is in a grace window and should look disabled/greyed.
   /// After this time passes, the provider will finalize the withdrawal and remove the item.
   final DateTime? withdrawPendingUntil;
 
-  /// NOTE: Runtime/UI convenience only. NOT serialized to API.
+  /// Optional embedded job (runtime only, not serialized to API).
   final WorkAbroadJobModel? job;
 
   const AppliedJob({
@@ -75,12 +75,35 @@ class AppliedJob {
 
   /// True when the grace window is active.
   bool get isWithdrawalPending =>
-      withdrawPendingUntil != null &&
-          withdrawPendingUntil!.isAfter(DateTime.now());
+      withdrawPendingUntil != null && withdrawPendingUntil!.isAfter(DateTime.now());
 
   /// Optional typed status helper for cleaner UI logic.
-  JobApplicationStatus get statusEnum =>
-      JobApplicationStatusX.parse(status);
+  JobApplicationStatus get statusEnum => JobApplicationStatusX.parse(status);
+
+  /// Terminal means the application is no longer “moving”: rejected/withdrawn/approved/promoted.
+  bool get isTerminal {
+    switch (statusEnum) {
+      case JobApplicationStatus.rejected:
+      case JobApplicationStatus.withdrawn:
+      case JobApplicationStatus.approved:
+      case JobApplicationStatus.promoted:
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /// Relative string for createdAt (Today / Yesterday / N days/weeks ago)
+  String get createdRel {
+    final d = createdAt;
+    if (d == null) return '—';
+    final diff = DateTime.now().difference(d);
+    if (diff.inDays == 0) return 'today';
+    if (diff.inDays == 1) return 'yesterday';
+    if (diff.inDays < 7) return '${diff.inDays} days ago';
+    final w = (diff.inDays / 7).floor();
+    return '$w ${w == 1 ? 'week' : 'weeks'} ago';
+  }
 
   // ---------- Copy ----------
 
@@ -124,9 +147,13 @@ class AppliedJob {
     );
   }
 
-  // ---------- JSON ----------
+  /// Handy shortcut for status transitions.
+  AppliedJob copyWithStatus(String newStatus) => copyWith(status: newStatus);
 
-  /// Factory that accepts snake_case keys as returned by Laravel.
+  // ---------- JSON (Cache) ----------
+
+  /// Factory that accepts snake_case keys as returned by Laravel — for **cache** payloads.
+  /// (If you are parsing the API response with nested `job`, prefer `fromApi` below.)
   factory AppliedJob.fromJson(Map<String, dynamic> json) {
     DateTime? _dt(dynamic v) {
       final s = v?.toString();
@@ -161,13 +188,12 @@ class AppliedJob {
       promotedBy: _intN(json['promoted_by']),
       createdAt: _dt(json['created_at']),
       updatedAt: _dt(json['updated_at']),
-
       // UI-only: accept if present (e.g., from local cache), else null
       jobTitle: json['job_title']?.toString(),
       companyName: json['company_name']?.toString(),
       location: json['location']?.toString(),
       withdrawPendingUntil: _dt(json['withdraw_pending_until']),
-      job: null, // never persisted
+      job: null, // never persisted in cache to avoid bloat (optional if you want)
     );
   }
 
@@ -176,7 +202,7 @@ class AppliedJob {
   ///
   /// NOTE: We include UI-only fields here intentionally so your offline cache
   /// can render without refetching job details. If you want a DB-only payload
-  /// for API writes, use `toApiPayload()` below.
+  /// for API writes, use `toApiPayload()` instead.
   Map<String, dynamic> toJson() {
     String? _iso(DateTime? d) => d?.toIso8601String();
 
@@ -221,23 +247,130 @@ class AppliedJob {
     };
   }
 
-  // ---------- List helpers for SharedPreferences ----------
+  // ---------- JSON (API) ----------
+
+  /// Factory for **API** payloads that include a nested `job` object:
+  ///
+  /// {
+  ///   "id": 31352, "user_id": 35153, "job_id": 37, "status": "pending", ...,
+  ///   "job": {
+  ///     "id": 37, "name": "HVAC FABRICATOR",
+  ///     "country": {"id": 183, "name": "Saudi Arabia"},
+  ///     "category": {"id": 9, "name": "Manufacturing and Production"}
+  ///   }
+  /// }
+  factory AppliedJob.fromApi(Map<String, dynamic> json) {
+    final base = AppliedJob.fromJson(json);
+
+    final jobMap = (json['job'] as Map?)?.cast<String, dynamic>();
+    if (jobMap == null) return base;
+
+    final country = (jobMap['country'] as Map?)?.cast<String, dynamic>();
+    final category = (jobMap['category'] as Map?)?.cast<String, dynamic>();
+
+    final jobTitle = (jobMap['name'] as String?) ?? base.jobTitle;
+    final companyName = (category?['name'] as String?) ?? base.companyName;
+    final location = (country?['name'] as String?) ?? base.location;
+
+    // If you have a proper WorkAbroadJobModel.fromJson, you can populate it here:
+    WorkAbroadJobModel? typedJob;
+    try {
+      // If your model supports partial JSON, keep; else leave null
+      typedJob = WorkAbroadJobModel.fromJson(jobMap);
+    } catch (_) {
+      typedJob = null;
+    }
+
+    return base.copyWith(
+      jobTitle: jobTitle,
+      companyName: companyName,
+      location: location,
+      job: typedJob,
+    );
+  }
+
+  /// Parse a list of API items (with nested jobs).
+  static List<AppliedJob> listFromApi(dynamic json) {
+    // Supports both raw decoded JSON map and direct list
+    List dataList;
+    if (json is Map<String, dynamic>) {
+      dataList = (json['data']?['applications'] as List?) ?? const [];
+    } else if (json is List) {
+      dataList = json;
+    } else {
+      return const <AppliedJob>[];
+    }
+    return dataList
+        .whereType<Map>()
+        .map((m) => AppliedJob.fromApi(Map<String, dynamic>.from(m)))
+        .toList();
+  }
+
+  // ---------- List helpers for SharedPreferences (cache) ----------
 
   static List<AppliedJob> listFromJsonString(String raw) {
-    final decoded = jsonDecode(raw);
-    if (decoded is List) {
-      return decoded
-          .whereType<Map>()
-          .map((m) => AppliedJob.fromJson(Map<String, dynamic>.from(m)))
-          .toList();
-    }
-    return <AppliedJob>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((m) => AppliedJob.fromJson(Map<String, dynamic>.from(m)))
+            .toList();
+      }
+    } catch (_) {}
+    return const <AppliedJob>[];
   }
 
   static String listToJsonString(List<AppliedJob> items) {
     final list = items.map((e) => e.toJson()).toList();
     return jsonEncode(list);
   }
+
+  // ---------- Equality & Hash ----------
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+          other is AppliedJob &&
+              runtimeType == other.runtimeType &&
+              id == other.id &&
+              userId == other.userId &&
+              jobId == other.jobId &&
+              status == other.status &&
+              _eqDT(shortlistedAt, other.shortlistedAt) &&
+              _eqDT(approvedAt, other.approvedAt) &&
+              _eqDT(promotedAt, other.promotedAt) &&
+              shortlistedBy == other.shortlistedBy &&
+              approvedBy == other.approvedBy &&
+              promotedBy == other.promotedBy &&
+              _eqDT(createdAt, other.createdAt) &&
+              _eqDT(updatedAt, other.updatedAt) &&
+              jobTitle == other.jobTitle &&
+              companyName == other.companyName &&
+              location == other.location &&
+              _eqDT(withdrawPendingUntil, other.withdrawPendingUntil);
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      userId.hashCode ^
+      jobId.hashCode ^
+      status.hashCode ^
+      (shortlistedAt?.millisecondsSinceEpoch ?? 0) ^
+      (approvedAt?.millisecondsSinceEpoch ?? 0) ^
+      (promotedAt?.millisecondsSinceEpoch ?? 0) ^
+      (shortlistedBy ?? 0) ^
+      (approvedBy ?? 0) ^
+      (promotedBy ?? 0) ^
+      (createdAt?.millisecondsSinceEpoch ?? 0) ^
+      (updatedAt?.millisecondsSinceEpoch ?? 0) ^
+      (jobTitle?.hashCode ?? 0) ^
+      (companyName?.hashCode ?? 0) ^
+      (location?.hashCode ?? 0) ^
+      (withdrawPendingUntil?.millisecondsSinceEpoch ?? 0);
+
+  static bool _eqDT(DateTime? a, DateTime? b) =>
+      a?.millisecondsSinceEpoch == b?.millisecondsSinceEpoch;
 
   @override
   String toString() =>

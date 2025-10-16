@@ -24,7 +24,11 @@ class MyApplicationsScreen extends ConsumerWidget {
         elevation: 2,
       ),
       body: appsAsync.when(
+        // Shimmer placeholders while loading
         loading: () => ListView.separated(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 30),
           itemCount: 5,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -38,6 +42,8 @@ class MyApplicationsScreen extends ConsumerWidget {
             onTap: _noop,
           ),
         ),
+
+        // Error with retry
         error: (err, _) => _ErrorState(
           message: 'Failed to load applications:\n$err',
           onRetry: () async {
@@ -47,6 +53,8 @@ class MyApplicationsScreen extends ConsumerWidget {
                 .fetchMyApplications();
           },
         ),
+
+        // Data state
         data: (applications) {
           if (applications.isEmpty) {
             return _buildEmptyState(
@@ -63,35 +71,30 @@ class MyApplicationsScreen extends ConsumerWidget {
                   .fetchMyApplications();
             },
             child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 30),
               itemCount: applications.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final app = applications[index];
 
-                // ---------- Null-safe coercion ----------
+                // Null-safe string helper
                 String _s(String? v, {String fb = ''}) =>
                     (v == null || v.trim().isEmpty) ? fb : v.trim();
 
+                // Prefer hydrated UI fields; fall back to embedded job data.
                 final jobTitle =
                 _s(app.jobTitle, fb: app.job?.name ?? 'Unknown Job');
-                final company = _s(app.companyName, fb: 'Unknown Company');
-                final location = _s(app.location, fb: 'N/A');
+                final company =
+                _s(app.companyName, fb: app.job?.category?.name ?? 'Unknown Category');
+                final location =
+                _s(app.location, fb: app.job?.country?.name ?? 'N/A');
                 final status = _s(app.status, fb: 'pending');
 
-                // Handle appliedAt possibly absent, DateTime or String.
-                DateTime? appliedDate;
-                try {
-                  final dynamic v = (app as dynamic).appliedAt;
-                  if (v is DateTime) {
-                    appliedDate = v;
-                  } else if (v is String) {
-                    appliedDate = DateTime.tryParse(v);
-                  }
-                } catch (_) {
-                  appliedDate = null;
-                }
+                // Use the application record's createdAt as the applied date
+                final DateTime? appliedDate = app.createdAt;
 
                 return AppliedJobCard(
                   jobTitle: jobTitle,
@@ -104,8 +107,7 @@ class MyApplicationsScreen extends ConsumerWidget {
                   onTap: () {
                     context.push('/work-abroad/application-details', extra: app);
                   },
-                  // Wire up when withdraw is implemented in the notifier.
-                  onWithdraw: null,
+                  onWithdraw: null, // hook up when implemented
                 );
               },
             ),
@@ -116,8 +118,10 @@ class MyApplicationsScreen extends ConsumerWidget {
   }
 
   /// Empty State using SVG Illustration
-  Widget _buildEmptyState(BuildContext context,
-      {required VoidCallback onBrowseJobs}) {
+  Widget _buildEmptyState(
+      BuildContext context, {
+        required VoidCallback onBrowseJobs,
+      }) {
     final theme = Theme.of(context);
 
     return SafeArea(
@@ -223,17 +227,21 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 80, color: Colors.redAccent),
+            Icon(Icons.error_outline, size: 80, color: theme.colorScheme.error),
             const SizedBox(height: 12),
             Text(
               message,
-              style: const TextStyle(fontSize: 16, color: Colors.red),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+                fontSize: 16,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),

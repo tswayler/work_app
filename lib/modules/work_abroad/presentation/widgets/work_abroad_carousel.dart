@@ -4,10 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
-
 import '../../providers/work_abroad_carousel_image_provider.dart';
-
-// ✅ import fullscreen view
 
 class WorkAbroadCarousel extends ConsumerStatefulWidget {
   const WorkAbroadCarousel({super.key});
@@ -56,38 +53,75 @@ class _WorkAbroadCarouselState extends ConsumerState<WorkAbroadCarousel> {
                 },
               );
             },
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (isLoading)
-                  Shimmer.fromColors(
-                    baseColor: Colors.grey.shade300,
-                    highlightColor: Colors.grey.shade100,
-                    period: const Duration(seconds: 2),
-                    child: Container(color: Colors.grey.shade300),
-                  )
-                else
-                  Image.asset(
-                    assetPath,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    key: ValueKey(assetPath),
-                  ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.25),
-                          Colors.transparent,
-                        ],
+            child: Hero(
+              tag: 'work-abroad-carousel-$index',
+              transitionOnUserGestures: true,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (isLoading)
+                      Shimmer.fromColors(
+                        baseColor: Colors.grey.shade300,
+                        highlightColor: Colors.grey.shade100,
+                        period: const Duration(seconds: 2),
+                        child: Container(color: Colors.grey.shade300),
+                      )
+                    else
+                      Image.asset(
+                        assetPath,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        key: ValueKey(assetPath),
+                      ),
+
+                    // subtle gradient overlay for depth
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.25),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+
+                    // bottom caption overlay (optional)
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.35),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.image, size: 14, color: Colors.white),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Slide ${index + 1}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         }).toList(),

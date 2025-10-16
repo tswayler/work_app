@@ -131,48 +131,60 @@ class WorkAbroadBanner extends ConsumerWidget {
   }
 
   Widget _buildShimmerBanner(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-      height: 110.h,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12.r),
-        color: Colors.grey[300],
-      ),
       child: Shimmer.fromColors(
-        baseColor: Colors.grey.shade300,
-        highlightColor: Colors.grey.shade100,
-        child: Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: EdgeInsets.all(16.r),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(height: 14.h, width: 120.w, color: Colors.white),
-                    SizedBox(height: 8.h),
-                    Container(height: 24.h, width: 80.w, color: Colors.white),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              flex: 1,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(12.r),
-                    bottomRight: Radius.circular(12.r),
+        baseColor: scheme.surfaceVariant.withOpacity(0.3),
+        highlightColor: scheme.surface.withOpacity(0.6),
+        child: Container(
+          height: 110.h,
+          padding: EdgeInsets.all(16.r),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12.r),
+            color: scheme.surfaceVariant.withOpacity(0.3),
+          ),
+          child: Stack(
+            children: [
+              // Simulate background image half
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  width: MediaQuery.of(context).size.width / 2,
+                  decoration: BoxDecoration(
+                    color: scheme.surface.withOpacity(0.4),
+                    borderRadius: BorderRadius.only(
+                      topRight: Radius.circular(12.r),
+                      bottomRight: Radius.circular(12.r),
+                    ),
                   ),
-                  color: Colors.white,
                 ),
               ),
-            ),
-          ],
+
+              // Simulate text placeholders
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 120.w,
+                    height: 16.h,
+                    color: Colors.white,
+                  ),
+                  SizedBox(height: 10.h),
+                  Container(
+                    width: 60.w,
+                    height: 28.h,
+                    color: Colors.white,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
 }

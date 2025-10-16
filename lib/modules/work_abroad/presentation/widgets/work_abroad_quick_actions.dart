@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:auto_size_text/auto_size_text.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 
 class WorkAbroadQuickActions extends StatelessWidget {
   const WorkAbroadQuickActions({super.key});
@@ -9,6 +10,19 @@ class WorkAbroadQuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    final actions = [
+      (
+      icon: LucideIcons.globe,
+      label: 'Jobs by Continent',
+      route: '/work-abroad/continents',
+      ),
+      (
+      icon: LucideIcons.layers,
+      label: 'Jobs by Category',
+      route: '/work-abroad/categories',
+      ),
+    ];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -25,20 +39,30 @@ class WorkAbroadQuickActions extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _QuickActionCard(
-                icon: LucideIcons.globe,
-                label: 'Jobs by Continent',
-                onTap: () => context.push('/work-abroad/continents'),
-              ),
-              _QuickActionCard(
-                icon: LucideIcons.layers,
-                label: 'Jobs by Category',
-                onTap: () => context.push('/work-abroad/categories'),
-              ),
-            ],
+          // ── Animated Row
+          AnimationLimiter(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(actions.length, (i) {
+                final item = actions[i];
+                return AnimationConfiguration.staggeredList(
+                  position: i,
+                  duration: const Duration(milliseconds: 400),
+                  child: SlideAnimation(
+                    verticalOffset: 30,
+                    curve: Curves.easeOutCubic,
+                    child: FadeInAnimation(
+                      curve: Curves.easeIn,
+                      child: _QuickActionCard(
+                        icon: item.icon,
+                        label: item.label,
+                        onTap: () => context.push(item.route),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
           ),
         ],
       ),
@@ -63,7 +87,6 @@ class _QuickActionCard extends StatelessWidget {
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    // 🔹 Colors adapted by brightness
     final Color contentColor = isDark ? cs.onSurface : cs.primary;
     final Color borderColor = isDark ? cs.onSurface.withOpacity(0.6) : cs.primary;
 
